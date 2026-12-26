@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Saved · Connectly{% endblock %}
+{% block content %}
+<div class="page-wrap narrow-page">
+  <header class="page-heading">
+    <p class="eyebrow">Your collection</p>
+    <h1 class="page-title">Saved posts</h1>
+    <p class="page-subtitle">Posts you bookmarked appear here. Only you can see this list.</p>
+  </header>
+
+  <div id="savedList" class="post-list" aria-live="polite" style="margin-top:20px;">
+    <div class="card skeleton-card" aria-hidden="true"></div>
+  </div>
+
+  <div id="savedEmpty" class="empty-state" hidden style="margin-top:20px;">
+    <h3>Nothing saved yet</h3>
+    <p>Tap the bookmark icon on any post to save it for later.</p>
+    <a class="btn btn-primary" href="/feed/" style="margin-top:10px;">Browse the feed</a>
+  </div>
+
+  <div class="load-more-wrap" style="margin-top:16px;">
+    <button id="savedLoadMoreBtn" class="btn btn-secondary" type="button" style="display:none;">Load more</button>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>window.ConnectlyPage = { type: 'saved' };</script>
+{% endblock %}

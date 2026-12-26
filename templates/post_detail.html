@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Post · Connectly{% endblock %}
+{% block content %}
+<div class="page-wrap post-detail-layout">
+  <a class="back-link" href="/feed/">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 19l-7-7 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Back to feed</span>
+  </a>
+
+  <article class="card post-detail-card" id="postDetailCard" aria-label="Post">
+    <div class="profile-loading muted">Loading post…</div>
+  </article>
+
+  <section class="card comments-card" id="comments" aria-label="Comments">
+    <div class="comments-head">
+      <h2 class="section-title">Comments</h2>
+      <p class="muted small" id="commentsCountLabel"></p>
+    </div>
+
+    <div id="commentsList" class="comments-list" aria-live="polite">
+      <p class="muted">Loading comments…</p>
+    </div>
+
+    <div id="commentFormWrap" class="comment-form-wrap">
+      <form id="commentForm" class="comment-form" style="display:none;">
+        <label class="sr-only" for="commentInput">Add a comment</label>
+        <input id="commentInput" class="input" type="text" maxlength="500" placeholder="Add a comment…" autocomplete="off">
+        <button type="submit" class="btn btn-primary" id="commentSubmitBtn">Post</button>
+      </form>
+      <p id="commentSignInPrompt" class="muted comment-signin" style="display:none;"><a class="text-link" href="/login/">Sign in</a> to leave a comment.</p>
+      <p class="form-error" id="commentError" role="alert"></p>
+    </div>
+  </section>
+</div>
+
+<!-- Edit post modal -->
+<div class="modal" id="editPostModal" aria-hidden="true">
+  <div class="modal-backdrop" id="editPostBackdrop"></div>
+  <div class="modal-panel card" role="dialog" aria-modal="true" aria-labelledby="editPostTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="editPostTitle">Edit post</h2>
+      <button type="button" class="icon-btn" id="closeEditPostBtn" aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form id="editPostForm" class="form-stack" enctype="multipart/form-data">
+      <div class="field">
+        <label class="field-label" for="editPostContent">Caption</label>
+        <textarea class="input textarea" id="editPostContent" name="content" rows="4" maxlength="2200"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="editPostImage">Replace image</label>
+          <input class="input file-input" id="editPostImage" name="image" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+        </div>
+        <div class="field">
+          <label class="field-label" for="editPostVideo">Replace video</label>
+          <input class="input file-input" id="editPostVideo" name="video" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v">
+        </div>
+      </div>
+      <p class="field-hint">Choose either an image or a video, not both. Image max 5MB, video max 25MB.</p>
+      <div class="field">
+        <label class="field-label" for="editPostFrame">Frame style</label>
+        <select class="input" id="editPostFrame" name="frame_style">
+          <option value="none">No frame</option>
+          <option value="soft">Soft frame</option>
+          <option value="outline">Outline frame</option>
+          <option value="film">Film frame</option>
+        </select>
+      </div>
+      <div class="checkbox-grid">
+        <label class="checkbox-row"><input type="checkbox" id="removePostImage"> <span>Remove current image</span></label>
+        <label class="checkbox-row"><input type="checkbox" id="removePostVideo"> <span>Remove current video</span></label>
+      </div>
+      <p class="form-error" id="editPostError" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelEditPostBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="savePostBtn">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>window.ConnectlyPage = { type: 'post_detail', postId: {{ post_id }} };</script>
+{% endblock %}

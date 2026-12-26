@@ -1,0 +1,66 @@
+﻿{% extends "base.html" %}
+{% block title %}Messages — Connectly{% endblock %}
+{% block content %}
+<div class="page-wrap messages-layout">
+  <header class="page-heading">
+    <p class="eyebrow">Inbox</p>
+    <h1 class="page-title">Messages</h1>
+    <p class="page-subtitle">Stay close to the people you follow.</p>
+  </header>
+
+  <div class="messages-shell card">
+    <aside class="messages-sidebar" aria-label="Conversations">
+      <div class="messages-sidebar-head">
+        <h2 class="section-title">Conversations</h2>
+      </div>
+      <div class="messages-search-wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="search-icon"><circle cx="11" cy="11" r="6.6" stroke="currentColor" stroke-width="1.8"/><path d="m16.1 16.1 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="messageSearchInput" class="input messages-search" type="search" placeholder="Search people" aria-label="Search conversations">
+      </div>
+      <div id="messagesConversationList" class="messages-conversation-list">
+        <p class="muted small" style="padding:16px;">Loading people…</p>
+      </div>
+    </aside>
+
+    <section class="messages-thread" aria-label="Conversation">
+      <div id="messagesThreadEmpty" class="messages-thread-empty">
+        <div class="messages-thread-empty-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        </div>
+        <h3>Your messages</h3>
+        <p class="muted">Select a person to start a conversation. Direct messaging is being rolled out — for now you can visit profiles and connect through posts and comments.</p>
+      </div>
+      <div id="messagesThread" class="messages-thread-body" hidden>
+        <div class="messages-thread-head">
+          <div class="messages-thread-person">
+            <span class="avatar avatar-sm" id="messagesThreadAvatar"></span>
+            <div>
+              <p class="messages-thread-name" id="messagesThreadName"></p>
+              <p class="muted small">Connectly member</p>
+            </div>
+          </div>
+          <a id="messagesThreadProfileLink" class="btn btn-secondary btn-small" href="/discover/">View profile</a>
+        </div>
+        <div class="messages-thread-messages" id="messagesThreadMessages">
+          <div class="message-bubble message-bubble-in">
+            <p>Hey! Thanks for connecting on Connectly.</p>
+            <span class="message-time">Just now</span>
+          </div>
+          <div class="message-bubble message-bubble-out">
+            <p>Glad to be here — love the vibe of this space.</p>
+            <span class="message-time">Just now</span>
+          </div>
+        </div>
+        <div class="messages-compose">
+          <input id="messageComposeInput" class="input" type="text" placeholder="Write a message…" aria-label="Write a message">
+          <button id="messageComposeBtn" class="btn btn-primary" type="button">Send</button>
+        </div>
+        <p class="muted small messages-note">Messaging preview — full delivery will be available in a future update.</p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>window.ConnectlyPage = { type: 'messages' };</script>
+{% endblock %}

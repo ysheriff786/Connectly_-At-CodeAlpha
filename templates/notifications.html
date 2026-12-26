@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Notifications · Connectly{% endblock %}
+{% block content %}
+<div class="page-wrap narrow-page">
+  <header class="page-heading notifications-heading">
+    <div>
+      <p class="eyebrow">Activity</p>
+      <h1 class="page-title">Notifications</h1>
+      <p class="page-subtitle">Likes, comments, and new followers.</p>
+    </div>
+    <button class="btn btn-secondary btn-small" id="markAllReadBtn" type="button" hidden>Mark all as read</button>
+  </header>
+
+  <div id="notificationsList" class="notifications-list card" aria-live="polite" style="margin-top:20px;">
+    <p class="muted" style="padding:20px;">Loading notifications…</p>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>window.ConnectlyPage = { type: 'notifications' };</script>
+{% endblock %}

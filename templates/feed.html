@@ -1,0 +1,131 @@
+﻿{% extends "base.html" %}
+{% block title %}Feed — Connectly{% endblock %}
+{% block content %}
+<div class="page-wrap feed-layout">
+  <section class="feed-main" aria-label="Feed">
+    <div class="stories-card">
+      <div id="storiesRow" class="stories-row">
+        <p class="muted small">Loading people…</p>
+      </div>
+    </div>
+
+    <div id="composerMount">
+      <div class="card composer-card" id="composerCard">
+        <div class="composer-signed-out" id="composerSignedOut">
+          <div class="avatar avatar-md" aria-hidden="true">
+            <img src="/static/images/default-avatar.svg" alt="">
+          </div>
+          <div class="composer-signed-out-copy">
+            <h2 class="composer-title">Share something</h2>
+            <p class="muted">Sign in to post, like, and join the conversation.</p>
+          </div>
+          <div class="inline-actions">
+            <a class="btn btn-primary" href="/login/">Sign in</a>
+            <a class="btn btn-secondary" href="/register/">Create account</a>
+          </div>
+        </div>
+
+        <form id="createPostForm" class="composer-form" enctype="multipart/form-data" style="display:none;">
+          <div class="composer-top">
+            <div class="avatar avatar-md" id="composerAvatar" aria-hidden="true">
+              <span class="avatar-fallback">?</span>
+            </div>
+            <div class="composer-fields">
+              <label class="sr-only" for="postContent">Caption</label>
+              <textarea id="postContent" name="content" class="input textarea composer-textarea" rows="3" maxlength="2200" placeholder="What's on your mind?"></textarea>
+              <p class="field-hint composer-hint"><span id="postCharCount">0</span>/2200</p>
+            </div>
+          </div>
+
+          <div id="imagePreviewWrap" class="image-preview-wrap" style="display:none;">
+            <img id="imagePreview" class="image-preview" alt="Selected post image preview" style="display:none;">
+            <video id="videoPreview" class="image-preview" controls playsinline style="display:none;"></video>
+            <button type="button" class="btn btn-secondary btn-small remove-image-btn" id="removeImageBtn">Remove media</button>
+          </div>
+
+          <div class="composer-actions">
+            <div class="composer-left">
+              <label class="file-btn" for="postImage" title="Add a photo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9.5" r="1.2" fill="currentColor"/><path d="m7 16 3.2-3.2a1 1 0 0 1 1.4 0L14 15l1.3-1.3a1 1 0 0 1 1.4 0L19 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <span>Photo</span>
+              </label>
+              <input id="postImage" name="image" type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only">
+              <label class="file-btn" for="postVideo" title="Add a video">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor"/></svg>
+                <span>Video</span>
+              </label>
+              <input id="postVideo" name="video" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" class="sr-only">
+              <label class="frame-select-wrap">
+                <span class="sr-only">Frame style</span>
+                <select id="postFrameStyle" name="frame_style" class="input frame-select" title="Frame style">
+                  <option value="none">No frame</option>
+                  <option value="soft">Soft frame</option>
+                  <option value="outline">Outline frame</option>
+                  <option value="film">Film frame</option>
+                </select>
+              </label>
+              <span class="muted small file-name" id="imageName"></span>
+            </div>
+            <button type="submit" class="btn btn-primary" id="postSubmitBtn">Share post</button>
+          </div>
+          <p class="form-error" id="composerError" role="alert"></p>
+        </form>
+      </div>
+    </div>
+
+    <div class="feed-toolbar">
+      <div class="feed-filters" id="feedFilters" role="tablist" aria-label="Feed filter">
+        <button class="feed-filter is-active" type="button" role="tab" aria-selected="true" data-filter="latest">Latest</button>
+        <button class="feed-filter" type="button" role="tab" aria-selected="false" data-filter="following">Following</button>
+        <button class="feed-filter" type="button" role="tab" aria-selected="false" data-filter="popular">Popular</button>
+      </div>
+      <button class="btn btn-ghost btn-small" id="refreshFeedBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Refresh</span>
+      </button>
+    </div>
+
+    <div id="feedList" class="post-list" aria-live="polite">
+      <div class="card skeleton-card" aria-hidden="true"></div>
+      <div class="card skeleton-card" aria-hidden="true"></div>
+    </div>
+
+    <div id="feedError" class="feed-error" role="alert" hidden>
+      <p>Couldn't load more posts.</p>
+      <button class="btn btn-secondary btn-small" id="feedRetryBtn" type="button">Try again</button>
+    </div>
+    <p id="feedEnd" class="feed-end muted small" hidden>You're all caught up.</p>
+    <div id="feedSentinel" class="feed-sentinel" aria-hidden="true"></div>
+    <div class="load-more-wrap">
+      <button id="loadMoreBtn" class="btn btn-secondary" type="button" style="display:none;">Load more</button>
+    </div>
+  </section>
+
+  <aside class="feed-aside" aria-label="Discover and trending">
+    <div class="aside-card">
+      <div class="aside-card-head">
+        <h2 class="aside-card-title">People to Discover</h2>
+        <a class="text-link small" href="/discover/">See All</a>
+      </div>
+      <div id="asideSuggestions" class="suggestions-list">
+        <p class="muted small">Loading suggestions…</p>
+      </div>
+    </div>
+
+    <div class="aside-card">
+      <div class="aside-card-head">
+        <h2 class="aside-card-title">Trending Topics</h2>
+        <a class="text-link small" href="/discover/">See All</a>
+      </div>
+      <div id="trendingTopics" class="trending-list">
+        <p class="muted small">Loading topics…</p>
+      </div>
+    </div>
+
+    <p class="aside-footnote muted small">© 2026 Connectly · A small place for real updates.</p>
+  </aside>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>window.ConnectlyPage = { type: 'feed' };</script>
+{% endblock %}

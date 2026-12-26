@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Discover · Connectly{% endblock %}
+{% block content %}
+<div class="page-wrap discover-layout">
+  <header class="page-heading discover-heading">
+    <div>
+      <p class="eyebrow">Discover</p>
+      <h1 class="page-title">Find your people</h1>
+      <p class="page-subtitle">Search people, bios, and post captions on Connectly.</p>
+    </div>
+  </header>
+
+  <div class="search-card">
+    <form id="userSearchForm" class="search-form" role="search">
+      <label class="sr-only" for="userSearchInput">Search people and posts</label>
+      <div class="search-input-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="search-icon"><circle cx="11" cy="11" r="6.6" stroke="currentColor" stroke-width="1.8"/><path d="m16.1 16.1 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="userSearchInput" class="input search-input" type="search" placeholder="Search people, bios, or captions…" autocomplete="off">
+      </div>
+      <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+  </div>
+
+  <div id="discoverDefault">
+    <div class="section-head discover-section-head">
+      <h2 class="section-title">People on Connectly</h2>
+    </div>
+
+    <div id="usersList" class="users-list discover-grid" aria-live="polite">
+      <div class="card skeleton-card" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div id="searchResults" hidden>
+    <section aria-labelledby="searchUsersHeading">
+      <div class="section-head discover-section-head">
+        <h2 class="section-title" id="searchUsersHeading">People</h2>
+      </div>
+      <div id="searchUsersList" class="discover-grid" aria-live="polite"></div>
+    </section>
+    <section aria-labelledby="searchPostsHeading" class="search-posts-section">
+      <div class="section-head discover-section-head">
+        <h2 class="section-title" id="searchPostsHeading">Posts</h2>
+      </div>
+      <div id="searchPostsList" class="post-list" aria-live="polite"></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>window.ConnectlyPage = { type: 'discover' };</script>
+{% endblock %}

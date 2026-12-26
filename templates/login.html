@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Connectly{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block primary_nav %}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-main">
+  <div class="auth-brand-row">
+    <a class="brand" href="/" aria-label="Connectly home">
+      <span class="brand-wordmark">CONNECTLY</span>
+    </a>
+  </div>
+
+  <div class="auth-card card">
+    <h1 class="auth-title">Sign in</h1>
+    <p class="auth-subtitle">Welcome back. Catch up with people and share what's new.</p>
+
+    <form id="loginForm" class="form-stack" novalidate>
+      <div class="field">
+        <label class="field-label" for="loginUsername">Username or email</label>
+        <input class="input" id="loginUsername" name="username" type="text" autocomplete="username" required placeholder="yourname or you@example.com">
+      </div>
+      <div class="field">
+        <label class="field-label" for="loginPassword">Password</label>
+        <div class="password-field">
+          <input class="input" id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="Your password">
+          <button type="button" class="password-toggle" data-toggle-password="loginPassword" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+      </div>
+      <p class="form-error" id="loginError" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Sign in</button>
+    </form>
+
+    <div class="auth-divider" aria-hidden="true"><span>OR</span></div>
+    <p class="auth-switch">New to Connectly?</p>
+    <a class="btn btn-secondary btn-full" href="/register/">Create an account</a>
+  </div>
+
+  </div>
+
+  <aside class="auth-side" aria-hidden="true">
+    <img class="auth-side-photo" src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1400&q=80" alt="">
+    <div class="auth-side-inner">
+      <p class="auth-side-meta">Connectly — Issue 01</p>
+      <p class="auth-side-title">Share moments.<br>Follow people.</p>
+      <p class="auth-side-text">A clean, image-first feed for posts, photos, videos, and real conversations.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>window.ConnectlyPage = { type: 'login' };</script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Settings · Connectly{% endblock %}
+{% block content %}
+<div class="page-wrap narrow-page">
+  <header class="page-heading">
+    <p class="eyebrow">Preferences</p>
+    <h1 class="page-title">Settings</h1>
+    <p class="page-subtitle">Appearance and account shortcuts.</p>
+  </header>
+
+  <section class="card settings-card" aria-labelledby="appearanceTitle">
+    <h2 class="section-title" id="appearanceTitle">Appearance</h2>
+    <p class="muted" style="margin:4px 0 14px;">Choose how Connectly looks on this device. Your choice is saved in this browser.</p>
+    <div class="theme-options" role="group" aria-label="Theme">
+      <button class="theme-option" type="button" data-set-theme="light">
+        <span class="theme-swatch theme-swatch-light" aria-hidden="true"></span>
+        <span>Light</span>
+      </button>
+      <button class="theme-option" type="button" data-set-theme="dark">
+        <span class="theme-swatch theme-swatch-dark" aria-hidden="true"></span>
+        <span>Dark</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="card settings-card" aria-labelledby="accountTitle">
+    <h2 class="section-title" id="accountTitle">Account</h2>
+    <div id="settingsAccount" class="settings-account">
+      <p class="muted" style="margin:12px 0 0;">Loading account…</p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>window.ConnectlyPage = { type: 'settings' };</script>
+{% endblock %}

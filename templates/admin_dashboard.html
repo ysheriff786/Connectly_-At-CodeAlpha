@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard ? Connectly{% endblock %}
+{% block content %}
+<div class="page-wrap narrow-page admin-dash">
+  <header class="page-heading">
+    <p class="eyebrow">Administration</p>
+    <h1 class="page-title">Admin dashboard</h1>
+    <p class="page-subtitle">Manage users, posts, comments, and reports.</p>
+  </header>
+
+  {% if messages %}
+  <div class="admin-messages">
+    {% for message in messages %}
+      <div class="admin-alert admin-alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="admin-stats">
+    <div class="admin-stat card"><strong>{{ stats.users }}</strong><span>Total users</span></div>
+    <div class="admin-stat card"><strong>{{ stats.active_users }}</strong><span>Active users</span></div>
+    <div class="admin-stat card"><strong>{{ stats.posts }}</strong><span>Posts</span></div>
+    <div class="admin-stat card"><strong>{{ stats.comments }}</strong><span>Comments</span></div>
+    <div class="admin-stat card"><strong>{{ stats.open_reports }}</strong><span>Open reports</span></div>
+  </section>
+
+  <div class="card admin-toolbar">
+    <div class="admin-tabs">
+      <a class="admin-tab {% if tab == 'users' %}is-active{% endif %}" href="/manage/?tab=users{% if q %}&q={{ q|urlencode }}{% endif %}">Users</a>
+      <a class="admin-tab {% if tab == 'posts' %}is-active{% endif %}" href="/manage/?tab=posts{% if q %}&q={{ q|urlencode }}{% endif %}">Posts</a>
+      <a class="admin-tab {% if tab == 'comments' %}is-active{% endif %}" href="/manage/?tab=comments{% if q %}&q={{ q|urlencode }}{% endif %}">Comments</a>
+      <a class="admin-tab {% if tab == 'reports' %}is-active{% endif %}" href="/manage/?tab=reports{% if q %}&q={{ q|urlencode }}{% endif %}">Reports</a>
+    </div>
+    <form class="admin-search" method="get" action="/manage/">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <input class="input" type="search" name="q" value="{{ q }}" placeholder="Search {{ tab }}...">
+      <button class="btn btn-secondary btn-small" type="submit">Search</button>
+    </form>
+  </div>
+
+  {% if tab == 'users' %}
+  <section class="card admin-panel">
+    <div class="admin-panel-head"><h2 class="section-title">Users</h2><span class="muted small">Showing {{ users|length }} users</span></div>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>User</th><th>Email</th><th>Posts</th><th>Followers</th><th>Status</th><th>Role</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div class="admin-user-cell">
+                <strong>@{{ u.username }}</strong>
+                <span class="muted small">{{ u.profile.bio|default:"No bio"|truncatechars:50 }}</span>
+              </div>
+            </td>
+            <td>{{ u.email|default:"?" }}</td>
+            <td>{{ u.posts_total }}</td>
+            <td>{{ u.followers_total }}</td>
+            <td>{% if u.is_active %}<span class="admin-pill ok">Active</span>{% else %}<span class="admin-pill bad">Inactive</span>{% endif %}</td>
+            <td>{% if u.is_superuser %}Superuser{% elif u.is_staff %}Staff{% else %}User{% endif %}</td>
+            <td>
+              <div class="admin-actions">
+                <a class="btn btn-secondary btn-small" href="/u/{{ u.username }}/">View</a>
+                <form method="post" action="/manage/?tab=users{% if q %}&q={{ q|urlencode }}{% endif %}">{% csrf_token %}
+                  <input type="hidden" name="action" value="toggle_active"><input type="hidden" name="user_id" value="{{ u.id }}">
+                  <button class="btn btn-secondary btn-small" type="submit">{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                </form>
+                <form method="post" action="/manage/?tab=users{% if q %}&q={{ q|urlencode }}{% endif %}">{% csrf_token %}
+                  <input type="hidden" name="action" value="toggle_staff"><input type="hidden" name="user_id" value="{{ u.id }}">
+                  <button class="btn btn-secondary btn-small" type="submit">{% if u.is_staff %}Remove staff{% else %}Make staff{% endif %}</button>
+                </form>
+                <form method="post" action="/manage/?tab=users{% if q %}&q={{ q|urlencode }}{% endif %}" onsubmit="return confirm('Delete this user and their data?');">{% csrf_token %}
+                  <input type="hidden" name="action" value="delete_user"><input type="hidden" name="user_id" value="{{ u.id }}">
+                  <button class="btn btn-danger btn-small" type="submit">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="muted">No users found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if tab == 'posts' %}
+  <section class="card admin-panel">
+    <div class="admin-panel-head"><h2 class="section-title">Posts</h2><span class="muted small">Showing {{ posts|length }} posts</span></div>
+    <div class="admin-list">
+      {% for p in posts %}
+      <article class="admin-post">
+        <div class="admin-post-meta">
+          <strong>@{{ p.user.username }}</strong>
+          <span class="muted small">#{{ p.id }} ? {{ p.created_at|date:"M d, Y H:i" }} ? {{ p.likes_total }} likes ? {{ p.comments_total }} comments ? {{ p.media_type }}</span>
+        </div>
+        <form method="post" action="/manage/?tab=posts{% if q %}&q={{ q|urlencode }}{% endif %}" class="admin-post-edit">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_post">
+          <input type="hidden" name="post_id" value="{{ p.id }}">
+          <textarea class="input textarea" name="content" rows="3" maxlength="2200">{{ p.content }}</textarea>
+          <div class="admin-actions">
+            <a class="btn btn-secondary btn-small" href="/posts/{{ p.id }}/">View</a>
+            <button class="btn btn-primary btn-small" type="submit">Save</button>
+          </div>
+        </form>
+        <form method="post" action="/manage/?tab=posts{% if q %}&q={{ q|urlencode }}{% endif %}" onsubmit="return confirm('Delete this post?');" style="margin-top:8px;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="delete_post">
+          <input type="hidden" name="post_id" value="{{ p.id }}">
+          <button class="btn btn-danger btn-small" type="submit">Delete post</button>
+        </form>
+      </article>
+      {% empty %}
+        <p class="muted">No posts found.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if tab == 'comments' %}
+  <section class="card admin-panel">
+    <div class="admin-panel-head"><h2 class="section-title">Comments</h2><span class="muted small">Showing {{ comments|length }} comments</span></div>
+    <div class="admin-list">
+      {% for c in comments %}
+      <div class="admin-comment">
+        <div class="admin-post-meta">
+          <strong>@{{ c.user.username }}</strong>
+          <span class="muted small">on post #{{ c.post_id }} by @{{ c.post.user.username }} ? {{ c.created_at|date:"M d, Y H:i" }}</span>
+        </div>
+        <p class="admin-comment-text">{{ c.content }}</p>
+        <div class="admin-actions">
+          <a class="btn btn-secondary btn-small" href="/posts/{{ c.post_id }}/#comments">View post</a>
+          <form method="post" action="/manage/?tab=comments{% if q %}&q={{ q|urlencode }}{% endif %}" onsubmit="return confirm('Delete this comment?');">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete_comment">
+            <input type="hidden" name="comment_id" value="{{ c.id }}">
+            <button class="btn btn-danger btn-small" type="submit">Delete</button>
+          </form>
+        </div>
+      </div>
+      {% empty %}
+        <p class="muted">No comments found.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if tab == 'reports' %}
+  <section class="card admin-panel">
+    <div class="admin-panel-head"><h2 class="section-title">Reports</h2><span class="muted small">Showing {{ reports|length }} reports</span></div>
+    <div class="admin-list">
+      {% for r in reports %}
+      <div class="admin-report">
+        <div class="admin-post-meta">
+          <strong>Report #{{ r.id }}</strong>
+          <span class="muted small">{{ r.reason }} ? {{ r.status }} ? {{ r.created_at|date:"M d, Y H:i" }}</span>
+        </div>
+        <p class="admin-comment-text">
+          Reporter: @{{ r.reporter.username }}
+          {% if r.reported_user %} ? Reported user: @{{ r.reported_user.username }}{% endif %}
+          {% if r.post_id %} ? Post #{{ r.post_id }}{% endif %}
+          {% if r.comment_id %} ? Comment #{{ r.comment_id }}{% endif %}
+        </p>
+        {% if r.description %}<p class="admin-comment-text muted">{{ r.description }}</p>{% endif %}
+        <form method="post" action="/manage/?tab=reports{% if q %}&q={{ q|urlencode }}{% endif %}" class="admin-actions">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_report">
+          <input type="hidden" name="report_id" value="{{ r.id }}">
+          <select class="input admin-select" name="status">
+            {% for s in report_statuses %}
+              <option value="{{ s }}" {% if r.status == s %}selected{% endif %}>{{ s|title }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-primary btn-small" type="submit">Update status</button>
+          {% if r.post_id %}<a class="btn btn-secondary btn-small" href="/posts/{{ r.post_id }}/">View post</a>{% endif %}
+          {% if r.reported_user %}<a class="btn btn-secondary btn-small" href="/u/{{ r.reported_user.username }}/">View user</a>{% endif %}
+        </form>
+      </div>
+      {% empty %}
+        <p class="muted">No reports found.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

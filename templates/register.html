@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Create account · Connectly{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block primary_nav %}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-main">
+  <div class="auth-brand-row">
+    <a class="brand" href="/" aria-label="Connectly home">
+      <span class="brand-wordmark">CONNECTLY</span>
+    </a>
+  </div>
+
+  <div class="auth-card card">
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-subtitle">Join Connectly and start sharing with others.</p>
+
+    <form id="registerForm" class="form-stack" novalidate>
+      <div class="field">
+        <label class="field-label" for="regUsername">Username</label>
+        <input class="input" id="regUsername" name="username" type="text" autocomplete="username" required placeholder="e.g. alex_m">
+        <p class="field-hint">3–30 characters. Letters, numbers, dots, underscores.</p>
+        <p class="field-error" id="err-username"></p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="regEmail">Email</label>
+        <input class="input" id="regEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        <p class="field-error" id="err-email"></p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="regPassword">Password</label>
+        <div class="password-field">
+          <input class="input" id="regPassword" name="password" type="password" autocomplete="new-password" required placeholder="At least 8 characters">
+          <button type="button" class="password-toggle" data-toggle-password="regPassword" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <p class="field-error" id="err-password"></p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="regConfirm">Confirm password</label>
+        <div class="password-field">
+          <input class="input" id="regConfirm" name="confirm_password" type="password" autocomplete="new-password" required placeholder="Re-enter your password">
+          <button type="button" class="password-toggle" data-toggle-password="regConfirm" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <p class="field-error" id="err-confirm_password"></p>
+      </div>
+      <p class="form-error" id="registerError" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-full" id="registerBtn">Create account</button>
+    </form>
+
+    <div class="auth-divider" aria-hidden="true"><span>OR</span></div>
+    <p class="auth-switch">Already have an account? <a class="text-link" href="/login/">Sign in</a></p>
+  </div>
+
+  </div>
+
+  <aside class="auth-side" aria-hidden="true">
+    <img class="auth-side-photo" src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1400&q=80" alt="">
+    <div class="auth-side-inner">
+      <p class="auth-side-meta">Connectly — Issue 01</p>
+      <p class="auth-side-title">Share moments.<br>Follow people.</p>
+      <p class="auth-side-text">A clean, image-first feed for posts, photos, videos, and real conversations.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>window.ConnectlyPage = { type: 'register' };</script>
+{% endblock %}
