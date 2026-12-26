@@ -15,3 +15,16 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
 application = get_wsgi_application()
 app = application
+
+# Vercel serverless: collect static files to /tmp at cold start.
+if os.environ.get('VERCEL'):
+    try:
+        from django.conf import settings
+        static_root = str(settings.STATIC_ROOT)
+        if not os.path.exists(os.path.join(static_root, 'css', 'app.css')):
+            os.makedirs(static_root, exist_ok=True)
+            from django.core.management import call_command
+            call_command('collectstatic', interactive=False, verbosity=0)
+    except Exception:
+        pass
+

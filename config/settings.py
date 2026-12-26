@@ -86,7 +86,8 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+_default_static_root = '/tmp/staticfiles' if os.environ.get('VERCEL') else str(BASE_DIR / 'staticfiles')
+STATIC_ROOT = Path(os.environ.get('STATIC_ROOT', _default_static_root))
 STORAGES = {
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
