@@ -1,156 +1,107 @@
-﻿# Connectly_-At-CodeAlpha
+﻿# Connectly (Mini Insta)
 
-# Connectly (Mini Insta)
-
-Connectly is a Django-based mini social media app: register/login, create image/video posts, feed, likes/comments, follow, profiles, notifications, saved posts, messages UI, and an admin dashboard.
-
-## Tech Stack
-- **Backend:** Python, Django
-- **Frontend:** Django templates, HTML, CSS, Vanilla JavaScript
-- **Database:** SQLite (Django ORM)
-- **Auth:** Django session auth + CSRF
-- **Media:** Django media uploads (local `media/` folder)
-
-## Main Features
-- User registration/login/logout
-- Profile (avatar, bio, edit profile)
-- Create posts (text/image/video)
-- Feed (latest/following/popular) + like/comment/save/share
-- Follow/unfollow users
-- Discover/search users
-- Reels page (video posts)
-- Notifications
-- Saved posts
-- Messages page (UI shell)
-- Admin dashboard (`/manage/`, staff/superuser only): manage users, posts, comments, reports
+Connectly is a Django-based mini social media application built with templates, Vanilla JS, and SQLite. It implements core social features using the Django framework.
 
 ## Project Structure
-```text
+
+The project follows a standard Django layout:
+
+```
 connectly/
-  manage.py
-  requirements.txt
-  config/          # settings, urls, wsgi/asgi
-  accounts/        # auth/profile/admin dashboard/views
-  posts/           # posts, comments, likes, bookmarks, notifications
-  social/          # follows
-  templates/       # Django templates
-  static/          # css/js/images
-  media/           # uploaded files (runtime, do not commit)
-  db.sqlite3       # local SQLite DB (local dev)
+├── manage.py                                        # Django CLI entry point
+├── requirements.txt                                # Python dependencies
+├── config/                                          # Project configuration
+│   ├── settings.py                                 # Settings (DB, static, env vars)
+│   ├── urls.py                                     # URL routing
+│   ├── wsgi.py                                     # WSGI entry point
+│   └── asgi.py                                     # ASGI entry point
+├── accounts/                                       # Auth, profiles, admin
+│   ├── models.py                                   # User, Profile models
+│   ├── views.py                                    # Auth views, admin dashboard
+│   └── urls.py                                     # Account URLs
+├── posts/                                          # Posts, comments, likes
+│   ├── models.py                                   # Post, Comment, Like, Report models
+│   ├── views.py                                    # API endpoints for posts
+│   └── urls.py                                     # Post URLs
+├── social/                                         # Follow system
+│   ├── models.py                                   # Follow model
+│   └── views.py                                    # Follow/unfollow APIs
+├── templates/                                      # Django HTML templates
+│   ├── base.html                                   # Global shell/nav/mobile nav
+│   ├── index.html                                  # Landing page (authenticated redirect)
+│   ├── login.html                                  # Login/registration
+│   ├── register.html                               # User registration
+│   ├── feed.html                                   # Posts feed
+│   ├── profile.html                                # User profile page
+│   ├── post_detail.html                            # Individual post view
+│   ├── settings.html                               # User settings
+│   ├── admin_dashboard.html                        # Staff admin dashboard
+│   ├── reels.html                                  # Video posts page
+│   ├── messages.html                               # Messages UI shell
+│   ├── discover.html                               # Discover page
+│   ├── saved.html                                  # Saved posts
+│   ├── notifications.html                          # Notifications
+│   └── partials/                                   # Template partials
+├── static/                                         # Frontend assets
+│   ├── css/app.css                                 # Main UI styling (dark mode, video player, mobile, admin/landing fixes)
+│   ├── js/app.js                                   # Feed/profile/post rendering and UI behavior
+│   ├── js/api.js                                   # API helper functions
+│   ├── images/default-avatar.svg                   # Default user avatar
+│   └── images/favicon.svg                          # Site favicon
+├── media/                                          # User uploaded files (runtime, do not commit)
+├── db.sqlite3                                      # Local development database
+├── .env                                            # Environment variables (gitignored)
+└── .env.example                                    # Example env config
 ```
 
-## Local Setup (Windows PowerShell)
-```powershell
-# 1) Create and activate virtual environment
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+## How It Works
 
-# 2) Install dependencies
-pip install -r requirements.txt
+**Core Stack:**
+- **Backend:** Python 3 + Django (latest LTS) with Django ORM
+- **Frontend:** Django templates + HTML + CSS + Vanilla JavaScript (no React/Next)
+- **Database:** SQLite 3 (local development); Postgres supported via `DATABASE_URL` env var
+- **Auth:** Django session authentication + CSRF protection
+- **Media:** Django `MEDIA_ROOT`/`MEDIA_URL` for user uploads (local `media/` folder)
 
-# 3) (Optional) create .env from example
-Copy-Item .env.example .env
+**Key Features:**
+1. **Auth:** Register, login, logout with `sheriff`/`pass12345678` local credentials
+2. **Profiles:** Avatar, bio editing; profile page at `/u/<username>/`
+3. **Posts:** Create text/image/video posts (max 2200 chars); `/feed/` lists posts
+4. **Interactions:** Like, comment, bookmark/save; comment/delete ownership checks
+5. **Follow:** Follow/unfollow users; follower/following counts
+6. **Notifications:** Like/comment/follow notifications; mark-read individually/bulk
+7. **Reports:** Flag posts/comments/users; admin moderation dashboard
+8. **Admin dashboard** (`/manage/`): Staff can manage users, posts, comments, reports with safety checks (can't deactivate own account, can't modify superusers)
+9. **Reels page:** Video posts display
+10. **Messages page:** UI shell (no DM backend)
 
-# 4) Run migrations
-python manage.py migrate
+**URLs (key routes):**
+- `/` — Landing (redirects to feed if authenticated)
+- `/feed/` — Posts feed (latest/following/popular filters)
+- `/reels/` — Video posts page
+- `/messages/` — Messages UI shell
+- `/login/` / `/register/` — Auth
+- `/u/<username>/` — Profile page
+- `/posts/<int:post_id>/` — Post detail
+- `/manage/` — Admin dashboard (staff/superuser only)
+- `/health/` — Health check endpoint
+- `/api/` — API endpoints (accounts, posts, social)
 
-# 5) Create admin user (optional if already exists)
-python manage.py createsuperuser
+**Static/CSS/JS:**
+- `static/css/app.css` — All UI styling including dark mode (`html[data-theme="dark"]`), mobile responsiveness (video controls wrap/full-width on small screens), video player (.video-player/vp-*), feed/profile/admin/landing fixes
+- `static/js/app.js` — Feed/profile rendering, UI behavior, nav/theme handlers
+- `static/js/api.js` — API helper functions for frontend calls
 
-# 6) Start server
-python manage.py runserver
-```
+**Env configuration:**
+- `DJANGO_SECRET_KEY` — Generated secret key
+- `DJANGO_DEBUG` — `True` for dev, `False` for production
+- `DATABASE_URL` — When set, switches from SQLite to Postgres (e.g., Neon `postgresql://...)
+- `DJANGO_ALLOWED_HOSTS` — Comma-separated host list
+- `CSRF_TRUSTED_ORIGINS` — trusted origins for CSRF
 
-Open: http://127.0.0.1:8000/
+**Admin (local dev):**
+- Staff/superuser: `admin` / `Admin@12345` (username/password)
+- Access at `/manage/` after login
+- Can toggle active/staff, delete users/posts/comments, update reports
 
-## Admin Access
-- Login: `/login/`
-- Admin dashboard: `/manage/` (staff/superuser)
-- Django admin: `/admin/`
-
-If you already created a local admin, use that account. (For local dev only, you can also create one with `python manage.py createsuperuser`.)
-
-## Tests / Checks
-```powershell
-python manage.py check
-python manage.py test
-```
-
-## Upload Project to GitHub
-> Do **not** commit secrets, `.venv/`, or large runtime media unnecessarily. `db.sqlite3` can be committed only if you intentionally want to share local demo data.
-
-1. Create a new empty repository on GitHub (no README/license if this project already has one).
-2. In the project folder, run:
-
-```powershell
-git init
-git add .
-git commit -m "Initial commit: Connectly Django app"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-git push -u origin main
-```
-
-### Recommended `.gitignore` (create before commit)
-Create a `.gitignore` file with:
-
-```gitignore
-.venv/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.env
-.DS_Store
-Thumbs.db
-media/
-staticfiles/
-```
-
-If you want to keep demo DB data, remove `db.sqlite3` from ignore rules (and do not ignore it). If you do **not** want to publish local data, add:
-```gitignore
-db.sqlite3
-```
-
-## Deploy on Render (Recommended)
-This repo includes Render-ready files: `build.sh`, `Procfile`, `render.yaml`, and production settings (`DATABASE_URL`, WhiteNoise, static root).
-
-### Option A: Blueprint (easiest)
-1. Push this repo to GitHub.
-2. In Render, create **New +** -> **Blueprint** and select the repo.
-3. Render will create the web service + Postgres DB (from `render.yaml`).
-4. Deploy. Build command runs install + `collectstatic` + `migrate`.
-
-### Option B: Manual Web Service
-- **Build Command:** `./build.sh`
-- **Start Command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
-- **Env vars:**
-  - `DJANGO_SECRET_KEY` = (generate a strong secret)
-  - `DJANGO_DEBUG` = `False`
-  - `DATABASE_URL` = (Render Postgres internal/external URL)
-  - `DJANGO_ALLOWED_HOSTS` = `<your-service>.onrender.com,localhost,127.0.0.1`
-  - `CSRF_TRUSTED_ORIGINS` = `https://<your-service>.onrender.com`
-
-### Database / Backend Notes (important)
-- Backend will work after migrations run (`build.sh` runs `migrate`).
-- **Local SQLite data does NOT auto-transfer to Render Postgres.** To restore local data, export from local and import into Postgres:
-  ```powershell
-  # local (sqlite)
-  python manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.Permission --indent 2 > data.json
-  ```
-  Then configure `DATABASE_URL` to Postgres locally (or run on Render shell) and:
-  ```bash
-  python manage.py migrate
-  python manage.py loaddata data.json
-  ```
-- Media uploads (`media/`) are not persistent on Render free disk. For persistent user uploads use S3/Cloudinary (or a persistent disk plan).
-
-## Deploy on Vercel (Demo only)
-`vercel.json` is included, but Vercel serverless is not ideal for this Django+SQLite+media app (ephemeral filesystem). Use Render for a working backend/database.
-
-## Security Notes
-- CSRF enabled
-- Django session authentication
-- Server-side validation and ownership checks
-- Do not expose `.env` or secret keys
-
+**Tests:** `python manage.py check` and `python manage.py test` available.
