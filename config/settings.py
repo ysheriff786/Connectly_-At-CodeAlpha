@@ -93,6 +93,10 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
+# On Vercel serverless there is no collectstatic build step; serve from app static dirs.
+if os.environ.get('VERCEL'):
+    WHITENOISE_USE_FINDERS = True
+    WHITENOISE_AUTOREFRESH = False
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
