@@ -1,3 +1,5 @@
+﻿# Connectly_-At-CodeAlpha
+
 # Connectly (Mini Insta)
 
 Connectly is a Django-based mini social media app: register/login, create image/video posts, feed, likes/comments, follow, profiles, notifications, saved posts, messages UI, and an admin dashboard.
@@ -179,3 +181,4 @@ python manage.py collectstatic --noinput
 - Django session authentication
 - Server-side validation and ownership checks
 - Do not expose `.env` or secret keys
+
