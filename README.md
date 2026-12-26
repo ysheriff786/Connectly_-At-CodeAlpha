@@ -112,69 +112,41 @@ If you want to keep demo DB data, remove `db.sqlite3` from ignore rules (and do 
 db.sqlite3
 ```
 
-## Deploy on Vercel (Django)
-You can deploy this Django app to Vercel, but note important limits:
+## Deploy on Render (Recommended)
+This repo includes Render-ready files: `build.sh`, `Procfile`, `render.yaml`, and production settings (`DATABASE_URL`, WhiteNoise, static root).
 
-- **SQLite is not suitable for production/serverless** on Vercel (filesystem is ephemeral/read-only behavior can break writes).
-- **Uploaded media (`media/`) will not persist** on Vercel serverless.
-- For a real production deployment, prefer **Render/Railway/Fly.io** with a persistent DB (Postgres) and media storage (S3/Cloudinary).  
-  If you still want Vercel, use it as a demo and switch to Postgres + external media storage.
+### Option A: Blueprint (easiest)
+1. Push this repo to GitHub.
+2. In Render, create **New +** -> **Blueprint** and select the repo.
+3. Render will create the web service + Postgres DB (from `render.yaml`).
+4. Deploy. Build command runs install + `collectstatic` + `migrate`.
 
-### 1) Add Vercel files
-Create `vercel.json` in project root:
+### Option B: Manual Web Service
+- **Build Command:** `./build.sh`
+- **Start Command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+- **Env vars:**
+  - `DJANGO_SECRET_KEY` = (generate a strong secret)
+  - `DJANGO_DEBUG` = `False`
+  - `DATABASE_URL` = (Render Postgres internal/external URL)
+  - `DJANGO_ALLOWED_HOSTS` = `<your-service>.onrender.com,localhost,127.0.0.1`
+  - `CSRF_TRUSTED_ORIGINS` = `https://<your-service>.onrender.com`
 
-```json
-{
-  "builds": [
-    {
-      "src": "config/wsgi.py",
-      "use": "@vercel/python"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "config/wsgi.py"
-    }
-  ]
-}
-```
+### Database / Backend Notes (important)
+- Backend will work after migrations run (`build.sh` runs `migrate`).
+- **Local SQLite data does NOT auto-transfer to Render Postgres.** To restore local data, export from local and import into Postgres:
+  ```powershell
+  # local (sqlite)
+  python manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.Permission --indent 2 > data.json
+  ```
+  Then configure `DATABASE_URL` to Postgres locally (or run on Render shell) and:
+  ```bash
+  python manage.py migrate
+  python manage.py loaddata data.json
+  ```
+- Media uploads (`media/`) are not persistent on Render free disk. For persistent user uploads use S3/Cloudinary (or a persistent disk plan).
 
-### 2) Update Django settings for Vercel
-In `config/settings.py`:
-- set `ALLOWED_HOSTS` to include `.vercel.app` and your domain
-- set `DEBUG=False` for production
-- configure static files with WhiteNoise (recommended)
-- use environment variables for `SECRET_KEY` and `DEBUG`
-
-Example env vars on Vercel:
-- `SECRET_KEY=your-secret-key`
-- `DEBUG=False`
-- `ALLOWED_HOSTS=.vercel.app,localhost,127.0.0.1`
-
-### 3) Static files
-Make sure static files are collected during build (if using a build command/script):
-```bash
-python manage.py collectstatic --noinput
-```
-
-### 4) Deploy with Vercel
-1. Push the repo to GitHub.
-2. Go to https://vercel.com/new and import the GitHub repo.
-3. Set Framework Preset to **Other**.
-4. Add environment variables (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`).
-5. Deploy.
-
-### Important Vercel Notes for This Project
-- Login/register/post/comment/follow may fail if DB is not writable in serverless runtime.
-- Existing local `db.sqlite3` data is for local/dev; production should use Postgres.
-- User uploads (images/videos) need external storage (S3/Cloudinary/etc.) for production.
-
-## Recommended Production Setup (Best for this Django app)
-- **Hosting:** Render / Railway / Fly.io
-- **DB:** PostgreSQL
-- **Media:** S3 / Cloudinary
-- **Static:** WhiteNoise or CDN
+## Deploy on Vercel (Demo only)
+`vercel.json` is included, but Vercel serverless is not ideal for this Django+SQLite+media app (ephemeral filesystem). Use Render for a working backend/database.
 
 ## Security Notes
 - CSRF enabled
