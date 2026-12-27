@@ -2079,3 +2079,33 @@ html[data-theme="dark"] .story-ring.is-viewed{background:#444}
 .discover-post-skel{background:linear-gradient(90deg,#e9e9e9 25%,#f5f5f5 37%,#e9e9e9 63%);background-size:400% 100%;animation:shimmer 1.2s infinite}
 html[data-theme="dark"] .discover-post-skel{background:linear-gradient(90deg,#2a2a2a 25%,#333 37%,#2a2a2a 63%);background-size:400% 100%}
 @keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+.topbar-create-btn{display:none;color:var(--text);align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px}
+.topbar-create-btn:hover{background:var(--bg-soft)}
+@media (max-width: 767px){
+  .topbar-inner{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:8px;min-height:54px;padding:0 12px}
+  .topbar-left{display:contents}
+  .mobile-menu-btn{display:none !important}
+  .topbar-create-btn{display:inline-flex;grid-column:1;grid-row:1}
+  .brand{grid-column:2;grid-row:1;justify-self:center}
+  .topbar-right{grid-column:3;grid-row:1;justify-self:end;display:flex;align-items:center;gap:0}
+  .topbar-search,.topbar-profile-wrap,.topbar-nav{display:none !important}
+  .topbar-icon-btn{display:inline-flex;width:40px;height:40px}
+  .brand-wordmark{font-size:28px;letter-spacing:.01em}
+  /* icon-led bottom nav */
+  .bottom-nav{height:58px;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg);border-top:1px solid var(--border)}
+  .bottom-nav-link{gap:0;padding:8px 0;min-height:48px}
+  .bottom-nav-label{display:none}
+  .bottom-nav-link svg{width:26px;height:26px}
+  .bottom-nav-link.is-active{color:var(--text)}
+}
+@media (max-width: 767px){
+  .feed-layout{gap:8px}
+  .stories-card{border:0;background:transparent;padding:0}
+  .stories-row{padding:4px 2px 2px;gap:14px}
+  .composer-card{padding:10px 12px}
+  .composer-card .composer-header{gap:10px}
+  .composer-card .composer-input{min-height:38px;font-size:15px}
+  .post-card{border-radius:0;border-left:0;border-right:0}
+  .feed-stream{gap:8px}
+  .post-media-frame{background:#000}
+}
