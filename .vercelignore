@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.venv/
+.vercel/
+.neon/
+.git/
+node_modules/
+__pycache__/
+*.pyc
+db.sqlite3
+data.json
