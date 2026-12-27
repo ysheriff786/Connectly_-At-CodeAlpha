@@ -1388,6 +1388,46 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); prevStory(); }
       else if (e.key === ' ') { e.preventDefault(); setStoryPaused(!storyState.paused); }
     });
+    if (stage) {
+      let touchStart = null;
+      let pausedByTouch = false;
+      const isInteractiveTouch = (target) => !!(target && target.closest && target.closest('button, a, #storyViewersPanel'));
+      stage.addEventListener('touchstart', (e) => {
+        pausedByTouch = false;
+        if (e.touches.length !== 1) { touchStart = null; return; }
+        const t = e.touches[0];
+        touchStart = { x: t.clientX, y: t.clientY };
+        if (isInteractiveTouch(e.target) || storyState.paused) return;
+        pausedByTouch = true;
+        setStoryPaused(true);
+      }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        if (!touchStart) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - touchStart.x;
+        const dy = t.clientY - touchStart.y;
+        touchStart = null;
+        if (isInteractiveTouch(e.target)) {
+          if (pausedByTouch && !viewer.hidden) setStoryPaused(false);
+          pausedByTouch = false;
+          return;
+        }
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          if (dx < 0) nextStory(); else prevStory();
+        } else if (dy > 60 && dy > Math.abs(dx) * 1.2) {
+          pausedByTouch = false;
+          closeStoryViewer();
+          return;
+        }
+        if (pausedByTouch && !viewer.hidden) setStoryPaused(false);
+        pausedByTouch = false;
+      }, { passive: true });
+      stage.addEventListener('touchcancel', () => {
+        touchStart = null;
+        if (pausedByTouch && !viewer.hidden) setStoryPaused(false);
+        pausedByTouch = false;
+      }, { passive: true });
+    }
   }
 
   function revokeStoryPreview() {
