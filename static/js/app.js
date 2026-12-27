@@ -237,6 +237,7 @@
     if (!video || !progress) return;
     let hideTimer = null;
     let dragging = false;
+    const isReelPlayer = !!root.closest('.reels-list');
 
     // session-scoped preferences
     const savedVol = parseFloat(vpStoreGet('connectly-vp-volume'));
@@ -244,6 +245,27 @@
     video.muted = vpStoreGet('connectly-vp-muted') === '1';
     const savedRate = parseFloat(vpStoreGet('connectly-vp-rate'));
     video.playbackRate = VP_RATES.includes(savedRate) ? savedRate : 1;
+
+    // Reel-only minimal overlay (immersive mode)
+    let reelProgressFill = null;
+    let reelMuteBtn = null;
+    if (isReelPlayer) {
+      root.classList.add('is-reel-player');
+      video.addEventListener('loadedmetadata', () => { video.classList.toggle('is-landscape', (video.videoWidth || 0) > (video.videoHeight || 0)); });
+      const prog = document.createElement('div');
+      prog.className = 'reel-progress';
+      prog.innerHTML = '<div class="reel-progress-fill"></div>';
+      reelProgressFill = prog.querySelector('.reel-progress-fill');
+      root.appendChild(prog);
+      const floats = document.createElement('div');
+      floats.className = 'reel-float-controls';
+      floats.innerHTML = '<button type="button" class="reel-float-btn" data-reel-mute aria-label="Mute"></button><button type="button" class="reel-float-btn" data-reel-fs aria-label="Fullscreen"></button>';
+      root.appendChild(floats);
+      reelMuteBtn = floats.querySelector('[data-reel-mute]');
+      const reelFsBtn = floats.querySelector('[data-reel-fs]');
+      if (reelMuteBtn) reelMuteBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
+      if (reelFsBtn) { reelFsBtn.innerHTML = VP_ICON_FS; reelFsBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); }); }
+    }
 
     function syncToggleIcons() {
       const playing = !video.paused && !video.ended;
@@ -258,6 +280,10 @@
       if (muteBtn) {
         muteBtn.innerHTML = silent ? VP_ICON_MUTED : VP_ICON_VOL;
         muteBtn.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
+      }
+      if (reelMuteBtn) {
+        reelMuteBtn.innerHTML = silent ? VP_ICON_MUTED : VP_ICON_VOL;
+        reelMuteBtn.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
       }
       if (volInput) {
         const shown = video.muted ? 0 : video.volume;
@@ -274,6 +300,7 @@
       progress.setAttribute('aria-valuenow', String(Math.round(pct)));
       progress.setAttribute('aria-valuetext', fmtClock(cur) + ' of ' + fmtClock(dur));
       if (timeEl) timeEl.textContent = fmtClock(cur) + ' / ' + fmtClock(dur);
+      if (reelProgressFill) reelProgressFill.style.width = pct + '%';
     }
     function updateBuffer() {
       if (!bufferBar) return;
@@ -360,6 +387,11 @@
       if (fsBtn) {
         fsBtn.innerHTML = on ? VP_ICON_FS_EXIT : VP_ICON_FS;
         fsBtn.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Enter fullscreen');
+      }
+      const reelFs = root.querySelector('[data-reel-fs]');
+      if (reelFs) {
+        reelFs.innerHTML = on ? VP_ICON_FS_EXIT : VP_ICON_FS;
+        reelFs.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Enter fullscreen');
       }
       wake();
     }
