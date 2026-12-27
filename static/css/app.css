@@ -2142,3 +2142,9 @@ html[data-theme="dark"] .discover-post-skel{background:linear-gradient(90deg,#2a
 @media (max-width: 767px){
   .reels-layout.page-wrap{margin-left:-16px !important;margin-right:-16px !important;width:auto !important;max-width:none !important}
 }
+.topbar-settings-mobile{display:none}
+@media (max-width: 767px){
+  .topbar-inner{grid-template-columns:40px 1fr 84px}
+  .topbar-settings-mobile{display:inline-flex}
+  .topbar-right{gap:2px}
+}

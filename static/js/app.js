@@ -1898,6 +1898,7 @@
         ? '<a class="btn btn-secondary" href="/messages/?username=' + encodeURIComponent(p.username) + '">Message</a>'
         : '';
       const editBtn = isSelf ? '<button class="btn btn-secondary" id="editProfileBtn" type="button">Edit profile</button>' : '';
+      const settingsBtn = isSelf ? '<a class="btn btn-secondary" href="/settings/" aria-label="Settings">Settings</a>' : '';
       const reportBtn = (!isSelf && currentUser)
         ? '<button class="btn btn-ghost btn-small" type="button" id="profileReportBtn">Report</button>'
         : '';
@@ -1914,7 +1915,7 @@
             '</div>' +
             '<p class="profile-bio ' + (p.bio ? '' : 'empty') + '">' + (p.bio ? esc(p.bio) : 'No bio yet.') + '</p>' +
           '</div>' +
-          '<div class="profile-actions">' + followBtn + messageBtn + editBtn + reportBtn + '</div>' +
+          '<div class="profile-actions">' + followBtn + messageBtn + editBtn + settingsBtn + reportBtn + '</div>' +
         '</div>';
 
       hero.querySelectorAll('[data-follow-list]').forEach(btn => {
