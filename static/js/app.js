@@ -2088,18 +2088,25 @@
 
   function discoverPostTileHTML(post) {
     const isVideo = post.media_type === 'video' || (!!post.video_url && !post.image_url);
-    const thumb = post.image_url || post.video_url || '';
-    const media = isVideo
-      ? '<video class="discover-post-media" src="' + esc(thumb) + '" muted playsinline preload="metadata"></video><span class="discover-post-badge" aria-label="Video"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 6 10 6-10 6V6Z"/></svg></span>'
-      : (thumb
-          ? '<img class="discover-post-media" src="' + esc(thumb) + '" alt="" loading="lazy">'
-          : '<div class="discover-post-text">' + esc((post.content || 'Post').slice(0, 80)) + '</div>');
-    return '<a class="discover-post-tile" href="/posts/' + post.id + '/" aria-label="Open post by ' + esc(post.user ? post.user.username : 'user') + '">' + media + '</a>';
+    const img = post.image_url || '';
+    const label = 'Open post by ' + esc(post.user ? post.user.username : 'user');
+    if (isVideo) {
+      const poster = img
+        ? '<img class="discover-post-media" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+        : '';
+      const fallback = '<div class="discover-post-fallback"' + (img ? ' style="display:none"' : '') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 6 10 6-10 6V6Z"/></svg><span>Video</span></div>';
+      return '<a class="discover-post-tile" href="/posts/' + post.id + '/" aria-label="' + label + '">' + poster + fallback + '<span class="discover-post-badge" aria-label="Video"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 6 10 6-10 6V6Z"/></svg></span></a>';
+    }
+    if (img) {
+      return '<a class="discover-post-tile" href="/posts/' + post.id + '/" aria-label="' + label + '"><img class="discover-post-media" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><div class="discover-post-fallback" style="display:none"><span>Post</span></div></a>';
+    }
+    return '<a class="discover-post-tile" href="/posts/' + post.id + '/" aria-label="' + label + '"><div class="discover-post-text">' + esc((post.content || 'Post').slice(0, 80)) + '</div></a>';
   }
 
   async function loadDiscoverPosts() {
     const grid = document.getElementById('discoverPostsGrid');
     if (!grid) return;
+    grid.innerHTML = Array.from({length:9}).map(() => '<div class="discover-post-tile discover-post-skel" aria-hidden="true"></div>').join('');
     try {
       const data = await API.get('/api/posts/?page=1&page_size=18');
       const posts = (data.posts || []).filter(p => p.image_url || p.video_url || p.content);
@@ -2109,7 +2116,9 @@
       }
       grid.innerHTML = posts.map(discoverPostTileHTML).join('');
     } catch (e) {
-      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><h3>Could not load posts</h3><p>' + esc(e.message) + '</p></div>';
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><h3>Could not load posts</h3><p class="muted">' + esc(e.message || 'Please try again.') + '</p><button class="btn btn-secondary btn-small" type="button" id="retryDiscoverPosts">Retry</button></div>';
+      const retry = document.getElementById('retryDiscoverPosts');
+      if (retry) retry.addEventListener('click', loadDiscoverPosts);
     }
   }
 
@@ -2727,11 +2736,34 @@
           more.style.display = hasNext ? 'inline-flex' : 'none';
           more.onclick = () => render(false);
         }
+        setupReelObserver(list);
       } catch (e) {
         list.innerHTML = '<div class="empty-state"><h3>Could not load reels</h3><p class="muted">' + esc(e.message || 'Please try again.') + '</p></div>';
       }
     }
     render(true);
+  }
+
+  function setupReelObserver(list) {
+    if (!list || list._reelObserver) return;
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const video = entry.target.querySelector('video');
+        if (!video) return;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          video.muted = true;
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      });
+    }, { threshold: [0, 0.6, 1] });
+    list._reelObserver = obs;
+    list.querySelectorAll('.post-card').forEach(card => obs.observe(card));
+    // observe future additions
+    const mo = new MutationObserver(() => list.querySelectorAll('.post-card').forEach(card => { if (!card._reelObserved) { card._reelObserved = true; obs.observe(card); } }));
+    mo.observe(list, { childList: true });
+    list.querySelectorAll('.post-card').forEach(card => { card._reelObserved = true; });
   }
 
   // ---------- messages ----------
