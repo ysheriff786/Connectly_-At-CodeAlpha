@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     'accounts',
     'posts',
     'social',
+    'stories',
+    'messaging',
 ]
 
 MIDDLEWARE = [

@@ -30,6 +30,8 @@ urlpatterns = [
     path('api/', include('accounts.urls')),
     path('api/', include('posts.urls')),
     path('api/', include('social.urls')),
+    path('api/', include('stories.urls')),
+    path('api/', include('messaging.urls')),
     # Range-aware media serving (works in development and without nginx)
     re_path(r'^media/(?P<path>.*)$', serve_media, name='serve_media'),
 ]

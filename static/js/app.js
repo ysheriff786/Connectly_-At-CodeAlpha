@@ -1041,33 +1041,480 @@
     });
   }
 
+  // ---------- stories ----------
+  const storyState = {
+    authors: [],
+    authorIndex: 0,
+    storyIndex: 0,
+    paused: false,
+    objectUrl: '',
+    uploadXhr: null,
+  };
+
+  function groupStories(stories) {
+    const map = new Map();
+    (stories || []).forEach(s => {
+      if (!s || !s.author) return;
+      if (!map.has(s.author.id)) map.set(s.author.id, { author: s.author, stories: [] });
+      map.get(s.author.id).stories.push(s);
+    });
+    const groups = Array.from(map.values());
+    if (currentUser) {
+      const ownIdx = groups.findIndex(g => g.author.id === currentUser.id);
+      if (ownIdx > 0) groups.unshift(groups.splice(ownIdx, 1)[0]);
+    }
+    return groups;
+  }
+
+  function renderStories(authors) {
+    const row = document.getElementById('storiesRow');
+    if (!row) return;
+    storyState.authors = authors || [];
+    if (!currentUser) {
+      row.innerHTML =
+        '<a class="story-item" href="/login/?next=/feed/" aria-label="Sign in to view and add stories">' +
+          '<span class="story-ring is-me story-plus"><span class="avatar avatar-story"><img src="/static/images/default-avatar.svg" alt=""></span><span class="story-plus-badge">+</span></span>' +
+          '<span class="story-name">Your Story</span>' +
+        '</a>' +
+        '<p class="muted small story-empty-note">Sign in to see stories.</p>';
+      return;
+    }
+    const tiles = [];
+    const ownIdx = storyState.authors.findIndex(g => g.author.id === currentUser.id);
+    const own = ownIdx >= 0 ? storyState.authors[ownIdx] : null;
+    if (own) {
+      const viewed = own.stories.every(s => s.is_viewed);
+      tiles.push(
+        '<div class="story-item story-item-own">' +
+          '<div class="story-ring-wrap">' +
+            '<button type="button" class="story-ring story-open-btn' + (viewed ? ' is-viewed' : '') + '" data-story-author="' + ownIdx + '" aria-label="Open your story">' + avatarHTML(own.author || currentUser, 'avatar-story') + '</button>' +
+            '<button type="button" class="story-plus-badge story-add-btn" data-story-add aria-label="Add to your story">+</button>' +
+          '</div>' +
+          '<span class="story-name">Your Story</span>' +
+        '</div>'
+      );
+    } else {
+      tiles.push(
+        '<button type="button" class="story-item story-add-tile" data-story-add aria-label="Add to your story">' +
+          '<span class="story-ring is-me story-plus">' + avatarHTML(currentUser, 'avatar-story') + '<span class="story-plus-badge">+</span></span>' +
+          '<span class="story-name">Your Story</span>' +
+        '</button>'
+      );
+    }
+    storyState.authors.forEach((g, idx) => {
+      if (currentUser && g.author.id === currentUser.id) return;
+      const viewed = g.stories.every(s => s.is_viewed);
+      tiles.push(
+        '<button type="button" class="story-item story-open-tile" data-story-author="' + idx + '" aria-label="View ' + esc(g.author.username) + (g.stories.length > 1 ? "'s " + g.stories.length + ' stories' : "'s story") + '">' +
+          '<span class="story-ring' + (viewed ? ' is-viewed' : '') + '">' + avatarHTML(g.author, 'avatar-story') + '</span>' +
+          '<span class="story-name">' + esc(g.author.username) + '</span>' +
+        '</button>'
+      );
+    });
+    row.innerHTML = tiles.join('');
+  }
+
+  function setupStories() {
+    const row = document.getElementById('storiesRow');
+    if (!row || row.dataset.ready === '1') return;
+    row.dataset.ready = '1';
+    row.addEventListener('click', (e) => {
+      const add = e.target.closest('[data-story-add]');
+      if (add) { e.preventDefault(); openStoryCreate(); return; }
+      const tile = e.target.closest('[data-story-author]');
+      if (tile) {
+        e.preventDefault();
+        openStoryViewer(parseInt(tile.dataset.storyAuthor, 10), 0);
+      }
+    });
+  }
+
   async function loadStories() {
     const row = document.getElementById('storiesRow');
     if (!row) return;
+    setupStories();
+    setupStoryViewer();
+    setupStoryCreate();
+    if (!currentUser) { renderStories([]); return; }
     try {
-      const data = await API.get('/api/users/');
-      const users = (data.users || []).slice(0, 10);
-      const me = currentUser ? (
-        '<a class="story-item story-item-me" href="/u/' + esc(encodeURIComponent(currentUser.username)) + '/" aria-label="Your story">' +
-          '<span class="story-ring is-me story-plus">' + avatarHTML(currentUser, 'avatar-story') + '<span class="story-plus-badge">+</span></span>' +
-          '<span class="story-name">Your Story</span>' +
-        '</a>'
-      ) : (
-        '<a class="story-item story-item-me" href="/login/" aria-label="Sign in">' +
-          '<span class="story-ring is-me story-plus"><span class="avatar avatar-story"><img src="/static/images/default-avatar.svg" alt=""></span><span class="story-plus-badge">+</span></span>' +
-          '<span class="story-name">Your Story</span>' +
-        '</a>'
-      );
-      const rest = users.filter(u => !currentUser || u.username !== currentUser.username).slice(0, 9).map(u => (
-        '<a class="story-item" href="/u/' + esc(encodeURIComponent(u.username)) + '/" aria-label="View ' + esc(u.username) + '\'s profile">' +
-          '<span class="story-ring">' + avatarHTML(u, 'avatar-story') + '</span>' +
-          '<span class="story-name">' + esc(u.username) + '</span>' +
-        '</a>'
-      )).join('');
-      row.innerHTML = me + rest;
+      const data = await API.get('/api/stories/');
+      renderStories(groupStories(data.stories || []));
     } catch (e) {
-      row.innerHTML = '<p class="muted small">Could not load people.</p>';
+      row.innerHTML = '<p class="muted small story-empty-note">Could not load stories.</p>';
     }
+  }
+
+  function currentStoryEntry() {
+    const group = storyState.authors[storyState.authorIndex];
+    if (!group) return null;
+    const story = group.stories[storyState.storyIndex];
+    if (!story) return null;
+    return { group, story };
+  }
+
+  function closeStoryViewer(refresh) {
+    const viewer = document.getElementById('storyViewer');
+    if (!viewer || viewer.hidden) return;
+    viewer.hidden = true;
+    viewer.classList.remove('is-open', 'is-paused');
+    document.body.classList.remove('story-viewer-open');
+    const wrap = document.getElementById('storyMediaWrap');
+    if (wrap) {
+      const vid = wrap.querySelector('video');
+      if (vid) { try { vid.pause(); } catch (e) { /* media already disposed */ } }
+      wrap.innerHTML = '';
+    }
+    storyState.paused = false;
+    storyState.authorIndex = 0;
+    storyState.storyIndex = 0;
+    const panel = document.getElementById('storyViewersPanel');
+    if (panel) { panel.hidden = true; panel.innerHTML = ''; }
+    if (refresh !== false && currentUser) loadStories();
+  }
+
+  function setStoryPaused(paused) {
+    const viewer = document.getElementById('storyViewer');
+    if (!viewer || viewer.hidden) return;
+    storyState.paused = !!paused;
+    viewer.classList.toggle('is-paused', storyState.paused);
+    const vid = document.querySelector('#storyMediaWrap video');
+    if (vid) {
+      if (storyState.paused) { try { vid.pause(); } catch (e) { /* ignore */ } }
+      else { try { const p = vid.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } }
+    }
+  }
+
+  function renderStoryProgress(group, idx) {
+    const bar = document.getElementById('storyProgress');
+    if (!bar) return;
+    bar.innerHTML = group.stories.map((s, i) => {
+      const cls = i < idx ? 'is-done' : (i === idx ? 'is-active' : '');
+      return '<span class="story-progress-seg"><span class="story-progress-fill ' + cls + '"></span></span>';
+    }).join('');
+    const active = bar.querySelector('.story-progress-fill.is-active');
+    if (active) {
+      const story = group.stories[idx];
+      active.style.animationDuration = (story.media_type === 'video' ? 15000 : 5000) + 'ms';
+      active.addEventListener('animationend', () => {
+        if (!storyState.paused) nextStory();
+      });
+    }
+  }
+
+  function renderStoryViewer() {
+    const viewer = document.getElementById('storyViewer');
+    if (!viewer || viewer.hidden) return;
+    const entry = currentStoryEntry();
+    if (!entry) { closeStoryViewer(false); return; }
+    const { group, story } = entry;
+    const author = story.author || group.author;
+
+    renderStoryProgress(group, storyState.storyIndex);
+
+    const avatar = document.getElementById('storyViewerAvatar');
+    if (avatar) {
+      avatar.innerHTML = '<img src="' + esc(author.avatar_url || '/static/images/default-avatar.svg') + '" alt="">';
+    }
+    const nameEl = document.getElementById('storyViewerName');
+    if (nameEl) nameEl.textContent = author.username;
+    const isOwner = !!story.is_owner;
+    const timeEl = document.getElementById('storyViewerTime');
+    if (timeEl) {
+      timeEl.textContent = fmtTime(story.created_at) + (isOwner ? ' · ' + (story.viewers_count ?? 0) + ' views' : '');
+    }
+
+    const wrap = document.getElementById('storyMediaWrap');
+    if (wrap) {
+      const src = story.media_url || '';
+      if (story.media_type === 'video') {
+        wrap.innerHTML = '<video class="story-media" src="' + esc(src) + '" playsinline autoplay></video>';
+        const vid = wrap.querySelector('video');
+        if (vid) {
+          vid.addEventListener('ended', () => { if (!storyState.paused) nextStory(); });
+          vid.addEventListener('error', () => { wrap.innerHTML = '<p class="story-media-error">This video could not be loaded.</p>'; });
+          try {
+            const p = vid.play();
+            if (p && p.catch) p.catch(() => { vid.controls = true; });
+          } catch (e) { vid.controls = true; }
+        }
+      } else {
+        wrap.innerHTML = '<img class="story-media" src="' + esc(src) + '" alt="' + esc(author.username) + ' story">';
+        const img = wrap.querySelector('img');
+        if (img) img.addEventListener('error', () => { wrap.innerHTML = '<p class="story-media-error">This image could not be loaded.</p>'; });
+      }
+    }
+    const captionEl = document.getElementById('storyViewerCaption');
+    if (captionEl) {
+      captionEl.textContent = story.caption || '';
+      captionEl.hidden = !story.caption;
+    }
+    const viewersBtn = document.getElementById('storyViewersBtn');
+    const delBtn = document.getElementById('storyDeleteBtn');
+    if (viewersBtn) {
+      viewersBtn.hidden = !isOwner;
+      if (isOwner) viewersBtn.textContent = 'Viewers ' + (story.viewers_count ?? 0);
+    }
+    if (delBtn) delBtn.hidden = !isOwner;
+    const panel = document.getElementById('storyViewersPanel');
+    if (panel) { panel.hidden = true; panel.innerHTML = ''; }
+
+    if (!story.is_viewed) {
+      story.is_viewed = true;
+      const storyId = story.id;
+      API.postJSON('/api/stories/' + storyId + '/view/', {}).then(res => {
+        if (!res || !res.ok) return;
+        story.viewers_count = res.viewers_count;
+        if (isOwner) {
+          const t = document.getElementById('storyViewerTime');
+          if (t) t.textContent = fmtTime(story.created_at) + ' · ' + story.viewers_count + ' views';
+          const vb = document.getElementById('storyViewersBtn');
+          if (vb) vb.textContent = 'Viewers ' + story.viewers_count;
+        }
+      }).catch(() => { /* view tracking must never block the viewer */ });
+    }
+  }
+
+  function openStoryViewer(authorIndex, storyIndex) {
+    const viewer = document.getElementById('storyViewer');
+    if (!viewer || !storyState.authors[authorIndex]) return;
+    storyState.authorIndex = authorIndex;
+    storyState.storyIndex = storyIndex || 0;
+    storyState.paused = false;
+    viewer.hidden = false;
+    viewer.classList.add('is-open');
+    viewer.classList.remove('is-paused');
+    document.body.classList.add('story-viewer-open');
+    renderStoryViewer();
+  }
+
+  function nextStory() {
+    const current = storyState.authors[storyState.authorIndex];
+    if (!current) { closeStoryViewer(); return; }
+    if (storyState.storyIndex < current.stories.length - 1) {
+      storyState.storyIndex += 1;
+      renderStoryViewer();
+      return;
+    }
+    if (storyState.authorIndex < storyState.authors.length - 1) {
+      storyState.authorIndex += 1;
+      storyState.storyIndex = 0;
+      renderStoryViewer();
+      return;
+    }
+    closeStoryViewer();
+  }
+
+  function prevStory() {
+    const current = storyState.authors[storyState.authorIndex];
+    if (!current) return;
+    if (storyState.storyIndex > 0) {
+      storyState.storyIndex -= 1;
+    } else if (storyState.authorIndex > 0) {
+      storyState.authorIndex -= 1;
+      const prev = storyState.authors[storyState.authorIndex];
+      storyState.storyIndex = Math.max(0, prev.stories.length - 1);
+    }
+    renderStoryViewer();
+  }
+
+  async function deleteCurrentStory() {
+    const entry = currentStoryEntry();
+    if (!entry || !entry.story.is_owner) return;
+    if (!window.confirm('Delete this story?')) return;
+    try {
+      await API.del('/api/stories/' + entry.story.id + '/');
+      closeStoryViewer(false);
+      toast('Story deleted.', 'success');
+      loadStories();
+    } catch (e) {
+      toast((e.data && e.data.error) || e.message || 'Could not delete story.', 'error');
+    }
+  }
+
+  async function toggleStoryViewers() {
+    const entry = currentStoryEntry();
+    const panel = document.getElementById('storyViewersPanel');
+    if (!entry || !panel) return;
+    if (!panel.hidden) { panel.hidden = true; panel.innerHTML = ''; return; }
+    panel.hidden = false;
+    panel.innerHTML = '<p class="muted small">Loading viewers…</p>';
+    try {
+      const data = await API.get('/api/stories/' + entry.story.id + '/viewers/');
+      const viewers = data.viewers || [];
+      panel.innerHTML =
+        '<div class="story-viewers-head"><strong>' + (data.viewers_count ?? viewers.length) + ' viewers</strong><button type="button" class="icon-btn" id="storyViewersCloseBtn" aria-label="Close viewers">×</button></div>' +
+        (viewers.length
+          ? '<ul class="story-viewers-list">' + viewers.map(v =>
+              '<li><span class="avatar avatar-xs"><img src="' + esc(v.avatar_url || '/static/images/default-avatar.svg') + '" alt=""></span><span>' + esc(v.username) + '</span><span class="muted small">' + esc(fmtTime(v.viewed_at)) + '</span></li>'
+            ).join('') + '</ul>'
+          : '<p class="muted small">No viewers yet.</p>');
+      const closeBtn = document.getElementById('storyViewersCloseBtn');
+      if (closeBtn) closeBtn.addEventListener('click', () => { panel.hidden = true; panel.innerHTML = ''; });
+    } catch (e) {
+      panel.innerHTML = '<p class="muted small">Could not load viewers.</p>';
+    }
+  }
+
+  function setupStoryViewer() {
+    const viewer = document.getElementById('storyViewer');
+    if (!viewer || viewer.dataset.ready === '1') return;
+    viewer.dataset.ready = '1';
+    const closeBtn = document.getElementById('storyCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', () => closeStoryViewer());
+    viewer.querySelectorAll('[data-story-close]').forEach(el => el.addEventListener('click', () => closeStoryViewer()));
+    const prevBtn = document.getElementById('storyPrevBtn');
+    if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); prevStory(); });
+    const nextBtn = document.getElementById('storyNextBtn');
+    if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); nextStory(); });
+    const delBtn = document.getElementById('storyDeleteBtn');
+    if (delBtn) delBtn.addEventListener('click', deleteCurrentStory);
+    const viewersBtn = document.getElementById('storyViewersBtn');
+    if (viewersBtn) viewersBtn.addEventListener('click', toggleStoryViewers);
+    const stage = document.getElementById('storyViewerStage');
+    if (stage) {
+      stage.addEventListener('click', (e) => {
+        if (e.target.closest('button') || e.target.closest('#storyViewersPanel')) return;
+        const rect = stage.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        if (x < rect.width * 0.32) prevStory();
+        else if (x > rect.width * 0.68) nextStory();
+        else setStoryPaused(!storyState.paused);
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (viewer.hidden) return;
+      if (e.key === 'Escape') { closeStoryViewer(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); nextStory(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevStory(); }
+      else if (e.key === ' ') { e.preventDefault(); setStoryPaused(!storyState.paused); }
+    });
+  }
+
+  function revokeStoryPreview() {
+    if (!storyState.objectUrl) return;
+    try { URL.revokeObjectURL(storyState.objectUrl); } catch (e) { /* ignore */ }
+    storyState.objectUrl = '';
+  }
+
+  function openStoryCreate() {
+    if (!currentUser) { window.location.href = '/login/?next=/feed/'; return; }
+    const modal = document.getElementById('storyCreateModal');
+    if (!modal) return;
+    const form = document.getElementById('storyCreateForm');
+    if (form) form.reset();
+    revokeStoryPreview();
+    const preview = document.getElementById('storyPreviewWrap');
+    if (preview) { preview.hidden = true; preview.innerHTML = ''; }
+    const err = document.getElementById('storyCreateError');
+    if (err) err.textContent = '';
+    const prog = document.getElementById('storyUploadProgress');
+    if (prog) prog.hidden = true;
+    const bar = document.getElementById('storyUploadBar');
+    if (bar) bar.style.width = '0%';
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    const input = document.getElementById('storyMediaInput');
+    if (input) input.focus();
+  }
+
+  function closeStoryCreate() {
+    const modal = document.getElementById('storyCreateModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    revokeStoryPreview();
+    if (storyState.uploadXhr) {
+      try { storyState.uploadXhr.abort(); } catch (e) { /* ignore */ }
+      storyState.uploadXhr = null;
+    }
+    const submit = document.getElementById('storySubmitBtn');
+    if (submit) { submit.disabled = false; submit.textContent = 'Share story'; }
+  }
+
+  function submitStoryForm() {
+    const form = document.getElementById('storyCreateForm');
+    const err = document.getElementById('storyCreateError');
+    const submit = document.getElementById('storySubmitBtn');
+    const input = document.getElementById('storyMediaInput');
+    if (!form || !input) return;
+    if (err) err.textContent = '';
+    if (!input.files || !input.files[0]) {
+      if (err) err.textContent = 'Choose a photo or video for your story.';
+      return;
+    }
+    if (storyState.uploadXhr) return;
+    const progress = document.getElementById('storyUploadProgress');
+    const bar = document.getElementById('storyUploadBar');
+    if (progress) progress.hidden = false;
+    if (bar) bar.style.width = '0%';
+    if (submit) { submit.disabled = true; submit.textContent = 'Sharing…'; }
+    const xhr = new XMLHttpRequest();
+    storyState.uploadXhr = xhr;
+    xhr.open('POST', '/api/stories/create/');
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('X-CSRFToken', API.getCookie('csrftoken'));
+    xhr.upload.onprogress = (ev) => {
+      if (!ev.lengthComputable || !bar) return;
+      bar.style.width = Math.max(2, Math.min(99, Math.round((ev.loaded / ev.total) * 100))) + '%';
+    };
+    xhr.onload = () => {
+      storyState.uploadXhr = null;
+      let data = {};
+      try { data = JSON.parse(xhr.responseText || '{}'); } catch (e2) { data = {}; }
+      const modal = document.getElementById('storyCreateModal');
+      if (!modal || !modal.classList.contains('open')) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (bar) bar.style.width = '100%';
+        closeStoryCreate();
+        toast('Your story was shared.', 'success');
+        loadStories();
+      } else {
+        if (bar) bar.style.width = '0%';
+        if (err) err.textContent = data.error || 'Could not share your story.';
+        if (progress) progress.hidden = true;
+        if (submit) { submit.disabled = false; submit.textContent = 'Share story'; }
+      }
+    };
+    xhr.onerror = () => {
+      storyState.uploadXhr = null;
+      if (err) err.textContent = 'Upload failed. Check your connection and try again.';
+      if (progress) progress.hidden = true;
+      if (submit) { submit.disabled = false; submit.textContent = 'Share story'; }
+    };
+    xhr.onabort = () => {
+      storyState.uploadXhr = null;
+      if (submit) { submit.disabled = false; submit.textContent = 'Share story'; }
+    };
+    xhr.send(new FormData(form));
+  }
+
+  function setupStoryCreate() {
+    const modal = document.getElementById('storyCreateModal');
+    if (!modal || modal.dataset.ready === '1') return;
+    modal.dataset.ready = '1';
+    modal.querySelectorAll('[data-story-create-close]').forEach(btn => btn.addEventListener('click', closeStoryCreate));
+    const input = document.getElementById('storyMediaInput');
+    if (input) {
+      input.addEventListener('change', () => {
+        const file = input.files && input.files[0];
+        const preview = document.getElementById('storyPreviewWrap');
+        const err = document.getElementById('storyCreateError');
+        if (err) err.textContent = '';
+        revokeStoryPreview();
+        if (!preview) return;
+        preview.innerHTML = '';
+        if (!file) { preview.hidden = true; return; }
+        storyState.objectUrl = URL.createObjectURL(file);
+        if ((file.type || '').indexOf('video/') === 0) {
+          preview.innerHTML = '<video class="story-preview-media" src="' + esc(storyState.objectUrl) + '" controls muted playsinline></video>';
+        } else {
+          preview.innerHTML = '<img class="story-preview-media" src="' + esc(storyState.objectUrl) + '" alt="Story preview">';
+        }
+        preview.hidden = false;
+      });
+    }
+    const form = document.getElementById('storyCreateForm');
+    if (form) form.addEventListener('submit', (e) => { e.preventDefault(); submitStoryForm(); });
   }
 
   async function loadAside() {
@@ -2208,59 +2655,403 @@
     render(true);
   }
 
-  async function loadMessages() {
+  // ---------- messages ----------
+  const msgState = {
+    conversations: [],
+    activeId: null,
+    messages: [],
+    lastId: 0,
+    searchTimer: null,
+    pollTimer: null,
+    polling: false,
+    sending: false,
+    searchReq: 0,
+  };
+
+  function updateUnreadBadge(count) {
+    const badge = document.getElementById('messagesUnreadBadge');
+    if (!badge) return;
+    if (count > 0) {
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  function convoItemHTML(c) {
+    const other = c.other_user || {};
+    const last = c.last_message;
+    const snippet = last
+      ? ((last.is_self ? 'You: ' : '') + last.content)
+      : 'Start the conversation';
+    const active = msgState.activeId === c.id ? ' is-active' : '';
+    const unread = c.unread_count > 0
+      ? '<span class="message-convo-unread">' + (c.unread_count > 99 ? '99+' : c.unread_count) + '</span>'
+      : '';
+    return (
+      '<button type="button" class="message-convo-item' + active + '" data-convo-id="' + c.id + '">' +
+        avatarHTML(other, 'avatar-md') +
+        '<span class="message-convo-meta">' +
+          '<span class="message-convo-name">' + esc(other.username || 'Unknown') + '</span>' +
+          '<span class="message-convo-snippet">' + esc(snippet) + '</span>' +
+        '</span>' +
+        unread +
+      '</button>'
+    );
+  }
+
+  function renderConversations() {
+    const list = document.getElementById('messagesConversationList');
+    if (!list) return;
+    if (!msgState.conversations.length) {
+      list.innerHTML = '<p class="muted small messages-empty-note">No conversations yet. Start one with New.</p>';
+      return;
+    }
+    list.innerHTML = msgState.conversations.map(convoItemHTML).join('');
+  }
+
+  function renderSearchResults(convos, users) {
+    const list = document.getElementById('messagesConversationList');
+    if (!list) return;
+    let html = '';
+    if (convos.length) html += convos.map(convoItemHTML).join('');
+    if (users.length) {
+      html += '<p class="messages-list-heading muted small">People</p>';
+      html += users.map(u =>
+        '<button type="button" class="message-convo-item" data-start-user="' + u.id + '">' +
+          avatarHTML(u, 'avatar-md') +
+          '<span class="message-convo-meta">' +
+            '<span class="message-convo-name">' + esc(u.username) + '</span>' +
+            '<span class="message-convo-snippet">' + esc(u.bio || 'Start a chat') + '</span>' +
+          '</span>' +
+        '</button>'
+      ).join('');
+    }
+    if (!html) html = '<p class="muted small messages-empty-note">No conversations or people found.</p>';
+    list.innerHTML = html;
+  }
+
+  async function showPeopleDirectory() {
     const list = document.getElementById('messagesConversationList');
     if (!list) return;
     try {
-      const data = await API.get('/api/users/');
-      const users = (data.users || []).filter(u => !u.is_self).slice(0, 20);
-      if (!users.length) { list.innerHTML = '<p class="muted small" style="padding:16px;">No people found yet.</p>'; return; }
-      list.innerHTML = users.map(u => (
-        '<button type="button" class="message-convo-item" data-msg-user="' + esc(u.username) + '" data-msg-avatar="' + esc(u.avatar_url || '/static/images/default-avatar.svg') + '">' +
-          avatarHTML(u, 'avatar-sm') +
-          '<div class="message-convo-meta">' +
-            '<span class="message-convo-name">' + esc(u.username) + '</span>' +
-            '<span class="message-convo-snippet">Tap to open conversation</span>' +
-          '</div>' +
-        '</button>'
-      )).join('');
-      const threadEmpty = document.getElementById('messagesThreadEmpty');
-      const thread = document.getElementById('messagesThread');
-      const threadName = document.getElementById('messagesThreadName');
-      const threadAvatar = document.getElementById('messagesThreadAvatar');
-      const threadLink = document.getElementById('messagesThreadProfileLink');
-      list.querySelectorAll('[data-msg-user]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          list.querySelectorAll('.message-convo-item').forEach(b => b.classList.remove('is-active'));
-          btn.classList.add('is-active');
-          const name = btn.dataset.msgUser;
-          const avatar = btn.dataset.msgAvatar || '/static/images/default-avatar.svg';
-          if (threadEmpty) threadEmpty.hidden = true;
-          if (thread) thread.hidden = false;
-          if (threadName) threadName.textContent = name;
-          if (threadAvatar) threadAvatar.innerHTML = '<img src="' + esc(avatar) + '" alt="">';
-          if (threadLink) threadLink.href = '/u/' + encodeURIComponent(name) + '/';
-        });
-      });
-      const sendBtn = document.getElementById('messageComposeBtn');
-      const input = document.getElementById('messageComposeInput');
-      const msgs = document.getElementById('messagesThreadMessages');
-      function sendPreview() {
-        if (!input || !msgs) return;
-        const text = (input.value || '').trim();
-        if (!text) return;
-        const div = document.createElement('div');
-        div.className = 'message-bubble message-bubble-out';
-        div.innerHTML = '<p>' + esc(text) + '</p><span class="message-time">Just now</span>';
-        msgs.appendChild(div);
-        input.value = '';
-        msgs.scrollTop = msgs.scrollHeight;
+      const data = await API.get('/api/conversations/users/');
+      const users = data.users || [];
+      if (!users.length) {
+        list.innerHTML = '<p class="muted small messages-empty-note">No other people on Connectly yet.</p>';
+        return;
       }
-      if (sendBtn) sendBtn.addEventListener('click', sendPreview);
-      if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendPreview(); } });
+      renderSearchResults([], users);
     } catch (e) {
-      list.innerHTML = '<p class="muted small" style="padding:16px;">Could not load conversations.</p>';
+      list.innerHTML = '<p class="muted small messages-empty-note">Could not load people.</p>';
     }
+  }
+
+  async function handleConversationSearch() {
+    const input = document.getElementById('messageSearchInput');
+    if (!input) return;
+    const q = (input.value || '').trim();
+    const req = ++msgState.searchReq;
+    if (!q) {
+      renderConversations();
+      return;
+    }
+    try {
+      const [convoData, userData] = await Promise.all([
+        API.get('/api/conversations/?q=' + encodeURIComponent(q)),
+        API.get('/api/conversations/users/?q=' + encodeURIComponent(q)),
+      ]);
+      if (req !== msgState.searchReq) return;
+      const convos = convoData.conversations || [];
+      const users = (userData.users || []).filter(u => !u.conversation_id);
+      renderSearchResults(convos, users);
+    } catch (e) {
+      /* keep the current list on a failed search */
+    }
+  }
+
+  function scrollThreadToBottom() {
+    const el = document.getElementById('messagesThreadMessages');
+    if (el) el.scrollTop = el.scrollHeight;
+  }
+
+  function messageBubbleHTML(m) {
+    const cls = m.is_self ? 'is-self' : 'is-other';
+    return (
+      '<div class="message-row ' + cls + '" data-message-id="' + m.id + '">' +
+        '<div class="message-bubble">' +
+          '<p class="message-text">' + esc(m.content) + '</p>' +
+          '<span class="message-time">' + esc(fmtTime(m.created_at)) + '</span>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function setThreadHeader(other) {
+    const nameEl = document.getElementById('messagesThreadName');
+    const avatarEl = document.getElementById('messagesThreadAvatar');
+    const linkEl = document.getElementById('messagesThreadProfileLink');
+    if (nameEl) nameEl.textContent = other.username || '';
+    if (avatarEl) {
+      avatarEl.innerHTML = '<img src="' + esc(other.avatar_url || '/static/images/default-avatar.svg') + '" alt="">';
+    }
+    if (linkEl) linkEl.href = '/u/' + encodeURIComponent(other.username || '') + '/';
+  }
+
+  async function loadThreadMessages(replace) {
+    const id = msgState.activeId;
+    if (!id) return false;
+    const el = document.getElementById('messagesThreadMessages');
+    if (!el) return false;
+    const url = '/api/conversations/' + id + '/messages/' + (!replace && msgState.lastId ? '?after=' + msgState.lastId : '');
+    const data = await API.get(url);
+    if (msgState.activeId !== id) return false;
+    if (replace) {
+      msgState.messages = [];
+      msgState.lastId = 0;
+      el.innerHTML = '';
+    }
+    let added = false;
+    (data.messages || []).forEach(m => {
+      if (msgState.messages.some(x => x.id === m.id)) return;
+      msgState.messages.push(m);
+      msgState.lastId = Math.max(msgState.lastId, m.id);
+      el.insertAdjacentHTML('beforeend', messageBubbleHTML(m));
+      added = true;
+    });
+    if (added) scrollThreadToBottom();
+    return added;
+  }
+
+  async function markActiveRead(id) {
+    const cid = id || msgState.activeId;
+    if (!cid) return;
+    try {
+      const res = await API.postJSON('/api/conversations/' + cid + '/read/', {});
+      updateUnreadBadge(res.unread_count || 0);
+      const convo = msgState.conversations.find(c => c.id === cid);
+      if (convo) convo.unread_count = 0;
+    } catch (e) { /* read receipts are best-effort */ }
+  }
+
+  async function openConversation(id) {
+    if (!id) return;
+    let convo = msgState.conversations.find(c => c.id === id);
+    if (!convo) {
+      try {
+        const data = await API.get('/api/conversations/' + id + '/');
+        convo = data.conversation;
+      } catch (e) {
+        toast((e.data && e.data.error) || 'Conversation unavailable.', 'error');
+        return;
+      }
+    }
+    if (!convo) return;
+    msgState.activeId = id;
+    const shell = document.getElementById('messagesShell');
+    const empty = document.getElementById('messagesThreadEmpty');
+    const thread = document.getElementById('messagesThread');
+    const messagesEl = document.getElementById('messagesThreadMessages');
+    const errEl = document.getElementById('messageComposeError');
+    if (shell) shell.classList.add('has-active');
+    if (empty) empty.hidden = true;
+    if (thread) thread.hidden = false;
+    if (errEl) errEl.textContent = '';
+    if (messagesEl) messagesEl.innerHTML = '<p class="muted small messages-empty-note">Loading messages…</p>';
+    setThreadHeader(convo.other_user || {});
+    renderConversations();
+    try {
+      await loadThreadMessages(true);
+    } catch (e) {
+      if (msgState.activeId === id && messagesEl) {
+        messagesEl.innerHTML = '<p class="muted small messages-empty-note">Could not load messages.</p>';
+      }
+    }
+    convo.unread_count = 0;
+    await markActiveRead(id);
+    renderConversations();
+    const input = document.getElementById('messageComposeInput');
+    if (input) input.focus();
+  }
+
+  async function startConversation(userId) {
+    try {
+      const data = await API.postJSON('/api/conversations/', { user_id: userId });
+      const convo = data.conversation;
+      if (!convo) return;
+      const existing = msgState.conversations.find(c => c.id === convo.id);
+      if (existing) Object.assign(existing, convo);
+      else msgState.conversations.unshift(convo);
+      const search = document.getElementById('messageSearchInput');
+      if (search) search.value = '';
+      renderConversations();
+      await openConversation(convo.id);
+    } catch (e) {
+      toast((e.data && e.data.error) || e.message || 'Could not start conversation.', 'error');
+    }
+  }
+
+  async function sendMessage() {
+    const btn = document.getElementById('messageComposeBtn');
+    const input = document.getElementById('messageComposeInput');
+    const err = document.getElementById('messageComposeError');
+    const id = msgState.activeId;
+    if (!id || !input || msgState.sending) return;
+    const text = (input.value || '').trim();
+    if (!text) {
+      if (err) err.textContent = 'Write a message first.';
+      return;
+    }
+    if (err) err.textContent = '';
+    msgState.sending = true;
+    if (btn) btn.disabled = true;
+    try {
+      const data = await API.postJSON('/api/conversations/' + id + '/messages/', { content: text });
+      const m = data.message;
+      if (m && msgState.activeId === id && !msgState.messages.some(x => x.id === m.id)) {
+        msgState.messages.push(m);
+        msgState.lastId = Math.max(msgState.lastId, m.id);
+        const el = document.getElementById('messagesThreadMessages');
+        if (el) {
+          el.insertAdjacentHTML('beforeend', messageBubbleHTML(m));
+          scrollThreadToBottom();
+        }
+      }
+      if (input.value.trim() === text) {
+        input.value = '';
+        input.style.height = 'auto';
+      }
+      const convo = msgState.conversations.find(c => c.id === id);
+      if (convo && m) {
+        convo.last_message = m;
+        convo.updated_at = m.created_at;
+        msgState.conversations = [convo, ...msgState.conversations.filter(c => c.id !== id)];
+        const search = document.getElementById('messageSearchInput');
+        if (!search || !search.value.trim()) renderConversations();
+      }
+    } catch (e) {
+      if (err) err.textContent = (e.data && e.data.error) || e.message || 'Could not send message.';
+    } finally {
+      msgState.sending = false;
+      if (btn) btn.disabled = false;
+      input.focus();
+    }
+  }
+
+  async function pollMessages() {
+    if (msgState.polling || !currentUser || page.type !== 'messages' || document.visibilityState === 'hidden') return;
+    msgState.polling = true;
+    try {
+      const data = await API.get('/api/conversations/');
+      msgState.conversations = data.conversations || [];
+      updateUnreadBadge(data.total_unread_count || 0);
+      const search = document.getElementById('messageSearchInput');
+      const searching = search && search.value.trim();
+      if (!searching) renderConversations();
+      if (msgState.activeId) {
+        await loadThreadMessages(false);
+        await markActiveRead();
+        if (!searching) renderConversations();
+      }
+    } catch (e) {
+      /* polling retries on the next tick */
+    } finally {
+      msgState.polling = false;
+    }
+  }
+
+  function closeActiveConversation() {
+    msgState.activeId = null;
+    const shell = document.getElementById('messagesShell');
+    const empty = document.getElementById('messagesThreadEmpty');
+    const thread = document.getElementById('messagesThread');
+    if (shell) shell.classList.remove('has-active');
+    if (thread) thread.hidden = true;
+    if (empty) empty.hidden = false;
+    renderConversations();
+  }
+
+  function setupMessages() {
+    const shell = document.getElementById('messagesShell');
+    if (!shell || shell.dataset.ready === '1') return;
+    shell.dataset.ready = '1';
+
+    const list = document.getElementById('messagesConversationList');
+    if (list) {
+      list.addEventListener('click', (e) => {
+        const convoBtn = e.target.closest('[data-convo-id]');
+        if (convoBtn) { openConversation(parseInt(convoBtn.dataset.convoId, 10)); return; }
+        const userBtn = e.target.closest('[data-start-user]');
+        if (userBtn) startConversation(parseInt(userBtn.dataset.startUser, 10));
+      });
+    }
+
+    const search = document.getElementById('messageSearchInput');
+    if (search) {
+      search.addEventListener('input', () => {
+        clearTimeout(msgState.searchTimer);
+        msgState.searchTimer = setTimeout(handleConversationSearch, 250);
+      });
+    }
+
+    const newBtn = document.getElementById('newMessageBtn');
+    if (newBtn) {
+      newBtn.addEventListener('click', () => {
+        if (search) search.value = '';
+        msgState.searchReq += 1;
+        showPeopleDirectory();
+        if (search) search.focus();
+      });
+    }
+
+    const backBtn = document.getElementById('messagesBackBtn');
+    if (backBtn) backBtn.addEventListener('click', closeActiveConversation);
+
+    const sendBtn = document.getElementById('messageComposeBtn');
+    if (sendBtn) sendBtn.addEventListener('click', sendMessage);
+
+    const input = document.getElementById('messageComposeInput');
+    if (input) {
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        sendMessage();
+      });
+      input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+      });
+    }
+  }
+
+  async function loadMessages() {
+    const list = document.getElementById('messagesConversationList');
+    if (!list) return;
+    const prompt = document.getElementById('messagesAuthPrompt');
+    const shell = document.getElementById('messagesShell');
+    if (!currentUser) {
+      if (prompt) prompt.hidden = false;
+      if (shell) shell.hidden = true;
+      return;
+    }
+    if (prompt) prompt.hidden = true;
+    if (shell) shell.hidden = false;
+    setupMessages();
+    list.innerHTML = '<p class="muted small messages-empty-note">Loading conversations…</p>';
+    try {
+      const data = await API.get('/api/conversations/');
+      msgState.conversations = data.conversations || [];
+      updateUnreadBadge(data.total_unread_count || 0);
+      renderConversations();
+    } catch (e) {
+      list.innerHTML = '<p class="muted small messages-empty-note">Could not load conversations.</p>';
+    }
+    if (msgState.pollTimer) clearInterval(msgState.pollTimer);
+    msgState.pollTimer = setInterval(pollMessages, 4000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && currentUser && page.type === 'messages') pollMessages();
+    });
   }
 
   async function boot() {

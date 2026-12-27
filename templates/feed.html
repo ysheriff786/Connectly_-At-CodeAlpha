@@ -125,6 +125,66 @@
     <p class="aside-footnote muted small">© 2026 Connectly · A small place for real updates.</p>
   </aside>
 </div>
+
+<!-- Full-screen story viewer -->
+<div class="story-viewer" id="storyViewer" role="dialog" aria-modal="true" aria-label="Stories" hidden>
+  <div class="story-viewer-backdrop" data-story-close></div>
+  <div class="story-viewer-shell">
+    <div class="story-progress" id="storyProgress" aria-hidden="true"></div>
+    <div class="story-viewer-head">
+      <div class="story-viewer-user">
+        <span class="avatar avatar-sm" id="storyViewerAvatar"></span>
+        <div class="story-viewer-meta">
+          <p class="story-viewer-name" id="storyViewerName"></p>
+          <p class="story-viewer-time small" id="storyViewerTime"></p>
+        </div>
+      </div>
+      <div class="story-viewer-actions">
+        <button type="button" class="story-pill-btn" id="storyViewersBtn" hidden>Viewers</button>
+        <button type="button" class="story-pill-btn" id="storyDeleteBtn" hidden>Delete</button>
+        <button type="button" class="story-close-btn" id="storyCloseBtn" aria-label="Close stories">×</button>
+      </div>
+    </div>
+    <div class="story-viewer-stage" id="storyViewerStage">
+      <button type="button" class="story-nav story-nav-prev" id="storyPrevBtn" aria-label="Previous story">‹</button>
+      <div class="story-media-wrap" id="storyMediaWrap"></div>
+      <button type="button" class="story-nav story-nav-next" id="storyNextBtn" aria-label="Next story">›</button>
+      <div class="story-caption" id="storyViewerCaption" hidden></div>
+    </div>
+    <div class="story-viewers-panel" id="storyViewersPanel" hidden></div>
+  </div>
+</div>
+
+<!-- Create story modal -->
+<div class="modal" id="storyCreateModal" aria-hidden="true">
+  <div class="modal-backdrop" data-story-create-close></div>
+  <div class="modal-panel card" role="dialog" aria-modal="true" aria-labelledby="storyCreateTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="storyCreateTitle">Add to your story</h2>
+      <button type="button" class="icon-btn" data-story-create-close aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form id="storyCreateForm" class="form-stack" enctype="multipart/form-data">
+      <div class="field">
+        <label class="field-label" for="storyMediaInput">Photo or video</label>
+        <input id="storyMediaInput" name="media" class="input" type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/x-m4v" required>
+        <p class="field-hint">Images up to 5MB · Videos up to 25MB · Visible for 24 hours</p>
+      </div>
+      <div id="storyPreviewWrap" class="story-preview-wrap" hidden></div>
+      <div class="field">
+        <label class="field-label" for="storyCaptionInput">Caption <span class="muted">(optional)</span></label>
+        <input id="storyCaptionInput" name="caption" class="input" type="text" maxlength="220" placeholder="Add a caption">
+      </div>
+      <div class="story-upload-progress" id="storyUploadProgress" hidden aria-hidden="true"><span id="storyUploadBar"></span></div>
+      <p class="form-error" id="storyCreateError" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-story-create-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="storySubmitBtn">Share story</button>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}
 {% block extra_scripts %}
 <script>window.ConnectlyPage = { type: 'feed' };</script>

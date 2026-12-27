@@ -11,3 +11,8 @@ media/
 .shots/
 image.png
 *.tmp
+
+.vercel
+.neon
+node_modules/
+data.json

@@ -102,7 +102,7 @@ class PageRouteTests(TestCase):
     def test_pages_use_theme_tokens_and_studio_assets(self):
         html = self.client.get('/feed/').content.decode('utf-8')
         self.assertIn('connectly-theme', html)
-        self.assertIn('redesign15', html)
+        self.assertIn('redesign16', html)
         self.assertIn('data-notif-badge', html)
         self.assertIn('reportModal', html)
 
