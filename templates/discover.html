@@ -2,30 +2,37 @@
 {% block title %}Discover · Connectly{% endblock %}
 {% block content %}
 <div class="page-wrap discover-layout">
-  <header class="page-heading discover-heading">
+  <header class="page-heading discover-heading discover-mobile-head">
     <div>
-      <p class="eyebrow">Discover</p>
-      <h1 class="page-title">Find your people</h1>
-      <p class="page-subtitle">Search people, bios, and post captions on Connectly.</p>
+      <p class="eyebrow">Explore</p>
+      <h1 class="page-title">Explore</h1>
+      <p class="page-subtitle">Search people and posts, then tap into what catches your eye.</p>
     </div>
   </header>
 
-  <div class="search-card">
+  <div class="search-card discover-search-card">
     <form id="userSearchForm" class="search-form" role="search">
       <label class="sr-only" for="userSearchInput">Search people and posts</label>
       <div class="search-input-wrap">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="search-icon"><circle cx="11" cy="11" r="6.6" stroke="currentColor" stroke-width="1.8"/><path d="m16.1 16.1 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <input id="userSearchInput" class="input search-input" type="search" placeholder="Search people, bios, or captions…" autocomplete="off">
+        <input id="userSearchInput" class="input search-input" type="search" placeholder="Search" autocomplete="off">
       </div>
-      <button type="submit" class="btn btn-primary">Search</button>
+      <button type="submit" class="btn btn-primary discover-search-btn">Search</button>
     </form>
   </div>
 
   <div id="discoverDefault">
     <div class="section-head discover-section-head">
-      <h2 class="section-title">People on Connectly</h2>
+      <h2 class="section-title">Discover posts</h2>
+    </div>
+    <div id="discoverPostsGrid" class="discover-posts-grid" aria-live="polite">
+      <div class="discover-post-skeleton"></div><div class="discover-post-skeleton"></div><div class="discover-post-skeleton"></div>
+      <div class="discover-post-skeleton"></div><div class="discover-post-skeleton"></div><div class="discover-post-skeleton"></div>
     </div>
 
+    <div class="section-head discover-section-head">
+      <h2 class="section-title">People</h2>
+    </div>
     <div id="usersList" class="users-list discover-grid" aria-live="polite">
       <div class="card skeleton-card" aria-hidden="true"></div>
     </div>

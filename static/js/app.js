@@ -945,6 +945,8 @@
       return;
     }
 
+    const card = document.getElementById('composerCard');
+    function setComposerHasMedia(has) { if (card) card.classList.toggle('has-media', !!has); }
     function clearMedia() {
       if (imageInput) imageInput.value = '';
       if (videoInput) videoInput.value = '';
@@ -952,6 +954,7 @@
       if (preview) { preview.removeAttribute('src'); preview.style.display = 'none'; }
       if (videoPreview) { videoPreview.pause?.(); videoPreview.removeAttribute('src'); videoPreview.load?.(); videoPreview.style.display = 'none'; }
       if (nameEl) nameEl.textContent = '';
+      setComposerHasMedia(false);
     }
     function showImage(file) {
       if (videoInput) videoInput.value = '';
@@ -961,6 +964,7 @@
       preview.style.display = 'block';
       if (videoPreview) { videoPreview.style.display = 'none'; videoPreview.removeAttribute('src'); }
       previewWrap.style.display = 'block';
+      setComposerHasMedia(true);
     }
     function showVideo(file) {
       if (imageInput) imageInput.value = '';
@@ -970,6 +974,7 @@
       videoPreview.style.display = 'block';
       if (preview) { preview.style.display = 'none'; preview.removeAttribute('src'); }
       previewWrap.style.display = 'block';
+      setComposerHasMedia(true);
     }
 
     content.addEventListener('input', () => { count.textContent = String(content.value.length); });
@@ -989,7 +994,6 @@
     });
     removeBtn && removeBtn.addEventListener('click', clearMedia);
 
-    const card = document.getElementById('composerCard');
     if (card) {
       const stopDrop = (e) => { e.preventDefault(); e.stopPropagation(); };
       card.addEventListener('dragover', (e) => { stopDrop(e); card.classList.add('is-dragover'); });
@@ -1010,6 +1014,10 @@
           err.textContent = 'Could not add the dropped file. Please use the Photo or Video button.';
         }
       });
+    }
+
+    if (window.location.hash === '#composerMount') {
+      setTimeout(() => { try { content.focus({ preventScroll: false }); card && card.classList.add('has-media'); } catch (e) {} }, 120);
     }
 
     form.addEventListener('submit', async (e) => {
@@ -1854,9 +1862,12 @@
       const followBtn = (!isSelf && currentUser)
         ? '<button class="btn ' + (p.is_following ? 'btn-secondary' : 'btn-primary') + '" id="profileFollowBtn" type="button" data-following="' + (p.is_following ? '1' : '0') + '">' + (p.is_following ? 'Following' : 'Follow') + '</button>'
         : (!currentUser ? '<a class="btn btn-primary" href="/login/">Sign in to follow</a>' : '');
+      const messageBtn = (!isSelf && currentUser)
+        ? '<a class="btn btn-secondary" href="/messages/?username=' + encodeURIComponent(p.username) + '">Message</a>'
+        : '';
       const editBtn = isSelf ? '<button class="btn btn-secondary" id="editProfileBtn" type="button">Edit profile</button>' : '';
       const reportBtn = (!isSelf && currentUser)
-        ? '<button class="btn btn-danger btn-small" type="button" id="profileReportBtn">Report</button>'
+        ? '<button class="btn btn-ghost btn-small" type="button" id="profileReportBtn">Report</button>'
         : '';
 
       hero.innerHTML =
@@ -1871,7 +1882,7 @@
             '</div>' +
             '<p class="profile-bio ' + (p.bio ? '' : 'empty') + '">' + (p.bio ? esc(p.bio) : 'No bio yet.') + '</p>' +
           '</div>' +
-          '<div class="profile-actions">' + followBtn + editBtn + reportBtn + '</div>' +
+          '<div class="profile-actions">' + followBtn + messageBtn + editBtn + reportBtn + '</div>' +
         '</div>';
 
       hero.querySelectorAll('[data-follow-list]').forEach(btn => {
@@ -2075,6 +2086,33 @@
     });
   }
 
+  function discoverPostTileHTML(post) {
+    const isVideo = post.media_type === 'video' || (!!post.video_url && !post.image_url);
+    const thumb = post.image_url || post.video_url || '';
+    const media = isVideo
+      ? '<video class="discover-post-media" src="' + esc(thumb) + '" muted playsinline preload="metadata"></video><span class="discover-post-badge" aria-label="Video"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 6 10 6-10 6V6Z"/></svg></span>'
+      : (thumb
+          ? '<img class="discover-post-media" src="' + esc(thumb) + '" alt="" loading="lazy">'
+          : '<div class="discover-post-text">' + esc((post.content || 'Post').slice(0, 80)) + '</div>');
+    return '<a class="discover-post-tile" href="/posts/' + post.id + '/" aria-label="Open post by ' + esc(post.user ? post.user.username : 'user') + '">' + media + '</a>';
+  }
+
+  async function loadDiscoverPosts() {
+    const grid = document.getElementById('discoverPostsGrid');
+    if (!grid) return;
+    try {
+      const data = await API.get('/api/posts/?page=1&page_size=18');
+      const posts = (data.posts || []).filter(p => p.image_url || p.video_url || p.content);
+      if (!posts.length) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><h3>No posts yet</h3><p>New posts will show up here.</p></div>';
+        return;
+      }
+      grid.innerHTML = posts.map(discoverPostTileHTML).join('');
+    } catch (e) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><h3>Could not load posts</h3><p>' + esc(e.message) + '</p></div>';
+    }
+  }
+
   async function loadUsers(query) {
     const list = document.getElementById('usersList');
     if (!list) return;
@@ -2125,8 +2163,7 @@
         : '<div class="empty-state" style="grid-column:1/-1;"><h3>No people found</h3><p>No users match "' + esc(q) + '".</p></div>';
       bindFollowButtons(usersEl);
       if (posts.length) {
-        postsEl.innerHTML = posts.map(postCardHTML).join('');
-        bindPostActions(postsEl);
+        postsEl.innerHTML = '<div class="discover-posts-grid discover-posts-grid-results">' + posts.map(discoverPostTileHTML).join('') + '</div>';
       } else {
         postsEl.innerHTML = '<div class="empty-state"><h3>No posts found</h3><p>No captions match "' + esc(q) + '".</p></div>';
       }
@@ -2156,8 +2193,10 @@
     });
     if (initialQ) {
       input.value = initialQ;
+      loadDiscoverPosts();
       runSearch(initialQ);
     } else {
+      loadDiscoverPosts();
       loadUsers('');
     }
   }
@@ -3087,6 +3126,8 @@
     } catch (e) {
       list.innerHTML = '<p class="muted small messages-empty-note">Could not load conversations.</p>';
     }
+    const targetUser = new URLSearchParams(window.location.search).get('username');
+    if (targetUser) { try { const clean = String(targetUser || '').toLowerCase(); const existing = (msgState.conversations || []).find(cv => cv.other_user && String(cv.other_user.username || '').toLowerCase() === clean); if (existing) { await openConversation(existing.id); } else { const data = await API.get('/api/users/?search=' + encodeURIComponent(targetUser)); const match = (data.users || []).find(u => String(u.username || '').toLowerCase() === clean); if (match) await startConversation(match.id); } } catch(e){} }
     if (msgState.pollTimer) clearInterval(msgState.pollTimer);
     msgState.pollTimer = setInterval(pollMessages, 4000);
     document.addEventListener('visibilitychange', () => {
