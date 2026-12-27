@@ -8,6 +8,17 @@ def avatar_upload_path(instance, filename):
     return f'avatars/user_{instance.user_id}/{filename}'
 
 
+class StoredMedia(models.Model):
+    """Uploaded media kept in Postgres on serverless hosts with no writable disk."""
+    name = models.CharField(max_length=255, unique=True)
+    data = models.BinaryField()
+    size = models.PositiveBigIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     bio = models.TextField(blank=True, max_length=280)

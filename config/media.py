@@ -11,6 +11,7 @@ import re
 
 from django.conf import settings
 from django.core.exceptions import SuspiciousFileOperation
+from django.core.files.storage import default_storage
 from django.http import Http404, HttpResponse, StreamingHttpResponse
 from django.utils._os import safe_join
 from django.views.decorators.http import require_http_methods
@@ -47,17 +48,35 @@ def _parse_range(header, size):
     return start, end
 
 
-@require_http_methods(['GET', 'HEAD'])
-def serve_media(request, path):
+def _local_file(path):
     try:
         fullpath = safe_join(str(settings.MEDIA_ROOT), path)
     except SuspiciousFileOperation:
+        return None
+    return fullpath if fullpath and os.path.isfile(fullpath) else None
+
+
+def _open_media(path):
+    try:
+        return default_storage.open(path, 'rb')
+    except (FileNotFoundError, OSError, SuspiciousFileOperation):
+        fullpath = _local_file(path)
+        if fullpath:
+            return open(fullpath, 'rb')
         raise Http404('Media not found')
-    if not fullpath or not os.path.isfile(fullpath):
-        raise Http404('Media not found')
-    size = os.path.getsize(fullpath)
-    content_type = mimetypes.guess_type(fullpath)[0] or 'application/octet-stream'
-    filename = os.path.basename(fullpath).replace('"', '').replace('\r', '').replace('\n', '')
+
+
+@require_http_methods(['GET', 'HEAD'])
+def serve_media(request, path):
+    try:
+        size = default_storage.size(path)
+    except (FileNotFoundError, OSError, SuspiciousFileOperation):
+        fullpath = _local_file(path)
+        if not fullpath:
+            raise Http404('Media not found')
+        size = os.path.getsize(fullpath)
+    content_type = mimetypes.guess_type(path)[0] or 'application/octet-stream'
+    filename = os.path.basename(path).replace('"', '').replace('\r', '').replace('\n', '')
     disposition = 'inline' if content_type.startswith(INLINE_TYPES) else 'attachment'
 
     byte_range = _parse_range(request.headers.get('Range'), size)
@@ -76,7 +95,7 @@ def serve_media(request, path):
     length = max(end - start + 1, 0)
 
     def stream():
-        with open(fullpath, 'rb') as fh:
+        with _open_media(path) as fh:
             fh.seek(start)
             remaining = length
             while remaining > 0:
