@@ -10,66 +10,76 @@
     </div>
 
     <div id="composerMount">
-      <div class="card composer-card" id="composerCard">
-        <div class="composer-signed-out" id="composerSignedOut">
-          <div class="avatar avatar-md" aria-hidden="true">
-            <img src="/static/images/default-avatar.svg" alt="">
+      <div class="modal create-post-modal" id="createPostModal" aria-hidden="true">
+        <div class="modal-backdrop" id="createPostBackdrop"></div>
+        <div class="modal-panel card composer-card" id="composerCard" role="dialog" aria-modal="true" aria-labelledby="createPostTitle">
+          <div class="modal-head">
+            <h2 class="modal-title" id="createPostTitle">Create post</h2>
+            <button type="button" class="icon-btn" id="closeCreatePostBtn" aria-label="Close">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
           </div>
-          <div class="composer-signed-out-copy">
-            <h2 class="composer-title">Share something</h2>
-            <p class="muted">Sign in to post, like, and join the conversation.</p>
+
+          <div class="composer-signed-out" id="composerSignedOut">
+            <div class="avatar avatar-md" aria-hidden="true">
+              <img src="/static/images/default-avatar.svg" alt="">
+            </div>
+            <div class="composer-signed-out-copy">
+              <h2 class="composer-title">Share something</h2>
+              <p class="muted">Sign in to post, like, and join the conversation.</p>
+            </div>
+            <div class="inline-actions">
+              <a class="btn btn-primary" href="/login/">Sign in</a>
+              <a class="btn btn-secondary" href="/register/">Create account</a>
+            </div>
           </div>
-          <div class="inline-actions">
-            <a class="btn btn-primary" href="/login/">Sign in</a>
-            <a class="btn btn-secondary" href="/register/">Create account</a>
-          </div>
+
+          <form id="createPostForm" class="composer-form" enctype="multipart/form-data" style="display:none;">
+            <div class="composer-top">
+              <div class="avatar avatar-md" id="composerAvatar" aria-hidden="true">
+                <span class="avatar-fallback">?</span>
+              </div>
+              <div class="composer-fields">
+                <label class="sr-only" for="postContent">Caption</label>
+                <textarea id="postContent" name="content" class="input textarea composer-textarea" rows="3" maxlength="2200" placeholder="What's on your mind?"></textarea>
+                <p class="field-hint composer-hint"><span id="postCharCount">0</span>/2200</p>
+              </div>
+            </div>
+
+            <div id="imagePreviewWrap" class="image-preview-wrap" style="display:none;">
+              <img id="imagePreview" class="image-preview" alt="Selected post image preview" style="display:none;">
+              <video id="videoPreview" class="image-preview" controls playsinline style="display:none;"></video>
+              <button type="button" class="btn btn-secondary btn-small remove-image-btn" id="removeImageBtn">Remove media</button>
+            </div>
+
+            <div class="composer-actions">
+              <div class="composer-left">
+                <label class="file-btn" for="postImage" title="Add a photo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9.5" r="1.2" fill="currentColor"/><path d="m7 16 3.2-3.2a1 1 0 0 1 1.4 0L14 15l1.3-1.3a1 1 0 0 1 1.4 0L19 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  <span>Photo</span>
+                </label>
+                <input id="postImage" name="image" type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only">
+                <label class="file-btn" for="postVideo" title="Add a video">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor"/></svg>
+                  <span>Video</span>
+                </label>
+                <input id="postVideo" name="video" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" class="sr-only">
+                <label class="frame-select-wrap">
+                  <span class="sr-only">Frame style</span>
+                  <select id="postFrameStyle" name="frame_style" class="input frame-select" title="Frame style">
+                    <option value="none">No frame</option>
+                    <option value="soft">Soft frame</option>
+                    <option value="outline">Outline frame</option>
+                    <option value="film">Film frame</option>
+                  </select>
+                </label>
+                <span class="muted small file-name" id="imageName"></span>
+              </div>
+              <button type="submit" class="btn btn-primary" id="postSubmitBtn">Share post</button>
+            </div>
+            <p class="form-error" id="composerError" role="alert"></p>
+          </form>
         </div>
-
-        <form id="createPostForm" class="composer-form" enctype="multipart/form-data" style="display:none;">
-          <div class="composer-top">
-            <div class="avatar avatar-md" id="composerAvatar" aria-hidden="true">
-              <span class="avatar-fallback">?</span>
-            </div>
-            <div class="composer-fields">
-              <label class="sr-only" for="postContent">Caption</label>
-              <textarea id="postContent" name="content" class="input textarea composer-textarea" rows="3" maxlength="2200" placeholder="What's on your mind?"></textarea>
-              <p class="field-hint composer-hint"><span id="postCharCount">0</span>/2200</p>
-            </div>
-          </div>
-
-          <div id="imagePreviewWrap" class="image-preview-wrap" style="display:none;">
-            <img id="imagePreview" class="image-preview" alt="Selected post image preview" style="display:none;">
-            <video id="videoPreview" class="image-preview" controls playsinline style="display:none;"></video>
-            <button type="button" class="btn btn-secondary btn-small remove-image-btn" id="removeImageBtn">Remove media</button>
-          </div>
-
-          <div class="composer-actions">
-            <div class="composer-left">
-              <label class="file-btn" for="postImage" title="Add a photo">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9.5" r="1.2" fill="currentColor"/><path d="m7 16 3.2-3.2a1 1 0 0 1 1.4 0L14 15l1.3-1.3a1 1 0 0 1 1.4 0L19 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                <span>Photo</span>
-              </label>
-              <input id="postImage" name="image" type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only">
-              <label class="file-btn" for="postVideo" title="Add a video">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor"/></svg>
-                <span>Video</span>
-              </label>
-              <input id="postVideo" name="video" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" class="sr-only">
-              <label class="frame-select-wrap">
-                <span class="sr-only">Frame style</span>
-                <select id="postFrameStyle" name="frame_style" class="input frame-select" title="Frame style">
-                  <option value="none">No frame</option>
-                  <option value="soft">Soft frame</option>
-                  <option value="outline">Outline frame</option>
-                  <option value="film">Film frame</option>
-                </select>
-              </label>
-              <span class="muted small file-name" id="imageName"></span>
-            </div>
-            <button type="submit" class="btn btn-primary" id="postSubmitBtn">Share post</button>
-          </div>
-          <p class="form-error" id="composerError" role="alert"></p>
-        </form>
       </div>
     </div>
 

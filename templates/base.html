@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="icon" href="{% static 'images/default-avatar.svg' %}" type="image/svg+xml">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=redesign26">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=redesign27">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}app-page{% endblock %}" data-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}" data-username="{% if user.is_authenticated %}{{ user.username }}{% endif %}">
@@ -212,11 +212,12 @@
   </div>
 
   <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script src="{% static 'js/api.js' %}?v=redesign26"></script>
-  <script src="{% static 'js/app.js' %}?v=redesign26"></script>
+  <script src="{% static 'js/api.js' %}?v=redesign27"></script>
+  <script src="{% static 'js/app.js' %}?v=redesign27"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>
+
 
 
 

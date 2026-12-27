@@ -979,6 +979,34 @@
 
     const card = document.getElementById('composerCard');
     function setComposerHasMedia(has) { if (card) card.classList.toggle('has-media', !!has); }
+
+    // Create post modal
+    const createModal = document.getElementById('createPostModal');
+    const createBackdrop = document.getElementById('createPostBackdrop');
+    const createClose = document.getElementById('closeCreatePostBtn');
+    function openCreatePost() {
+      if (!createModal) { window.location.href = '/feed/#composerMount'; return; }
+      createModal.classList.add('open');
+      createModal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+      setTimeout(() => { try { content && content.focus(); } catch (e) {} }, 60);
+    }
+    function closeCreatePost() {
+      if (!createModal) return;
+      createModal.classList.remove('open');
+      createModal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('modal-open');
+    }
+    if (createClose) createClose.addEventListener('click', closeCreatePost);
+    if (createBackdrop) createBackdrop.addEventListener('click', closeCreatePost);
+    document.querySelectorAll('.topbar-create-btn[href*="#composerMount"]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (createModal) { e.preventDefault(); openCreatePost(); }
+      });
+    });
+    if (window.location.hash === '#composerMount' && createModal) openCreatePost();
+    window.__openCreatePost = openCreatePost;
+    window.__closeCreatePost = closeCreatePost;
     function clearMedia() {
       if (imageInput) imageInput.value = '';
       if (videoInput) videoInput.value = '';
@@ -1072,6 +1100,7 @@
         count.textContent = '0';
         clearMedia();
         toast('Your post was shared.', 'success');
+        closeCreatePost();
         await loadFeed(true);
       } catch (ex) {
         err.textContent = (ex.data && ex.data.error) || ex.message || 'Could not create post.';
