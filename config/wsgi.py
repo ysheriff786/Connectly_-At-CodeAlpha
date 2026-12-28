@@ -25,6 +25,10 @@ if os.environ.get('VERCEL'):
             os.makedirs(static_root, exist_ok=True)
             from django.core.management import call_command
             call_command('collectstatic', interactive=False, verbosity=0)
+        # Ensure DB schema exists on fresh serverless/Neon deployments.
+        if os.environ.get('DATABASE_URL'):
+            from django.core.management import call_command
+            call_command('migrate', interactive=False, verbosity=0, run_syncdb=True)
     except Exception:
         pass
 

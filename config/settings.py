@@ -32,6 +32,16 @@ if RENDER_EXTERNAL_HOSTNAME:
 _extra_origin = os.environ.get('RENDER_EXTERNAL_URL', '').strip()
 if _extra_origin and _extra_origin not in CSRF_TRUSTED_ORIGINS:
     CSRF_TRUSTED_ORIGINS.append(_extra_origin)
+_vercel_url = os.environ.get('VERCEL_URL', '').strip()
+if _vercel_url:
+    _v_origin = f'https://{_vercel_url}'
+    if _v_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_v_origin)
+_vercel_prod = os.environ.get('VERCEL_PROJECT_PRODUCTION_URL', '').strip()
+if _vercel_prod:
+    _vp_origin = f'https://{_vercel_prod}'
+    if _vp_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_vp_origin)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
