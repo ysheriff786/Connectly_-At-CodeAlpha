@@ -4,6 +4,7 @@ from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.conf import settings
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from .models import Post, Comment, Like, Bookmark, Notification, Report
 from accounts.views import json_error, parse_json, _validate_uploaded_image
@@ -14,7 +15,7 @@ import re
 
 ALLOWED_VIDEO_TYPES = {'video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'}
 ALLOWED_VIDEO_EXTS = {'.mp4', '.webm', '.mov', '.m4v'}
-MAX_VIDEO_SIZE = 25 * 1024 * 1024
+MAX_VIDEO_SIZE = getattr(settings, 'MAX_VIDEO_UPLOAD_BYTES', 25 * 1024 * 1024)
 ALLOWED_FRAME_STYLES = {'none', 'soft', 'outline', 'film'}
 MOV_ATOMS = {b'ftyp', b'wide', b'mdat', b'free', b'moov', b'pnot', b'skip'}
 
@@ -47,7 +48,7 @@ def _validate_uploaded_video(file_obj):
     if content_type not in ALLOWED_VIDEO_TYPES or ext not in ALLOWED_VIDEO_EXTS:
         return 'Video must be an MP4, WEBM, or MOV file.'
     if file_obj.size > MAX_VIDEO_SIZE:
-        return 'Video must be 25MB or smaller.'
+        return f'Video must be {getattr(settings, "MAX_VIDEO_UPLOAD_MB", 25)}MB or smaller.'
     if not _sniff_video(file_obj, ext):
         return 'Video file does not look like a valid MP4, WEBM, or MOV.'
     return None

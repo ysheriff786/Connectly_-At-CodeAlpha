@@ -1,11 +1,16 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}Messages — Connectly{% endblock %}
+{% block body_class %}app-page messages-page{% endblock %}
 {% block content %}
-<div class="page-wrap messages-layout">
-  <header class="page-heading">
-    <p class="eyebrow">Inbox</p>
-    <h1 class="page-title">Messages</h1>
-    <p class="page-subtitle">Private conversations with people on Connectly.</p>
+<div class="page-wrap narrow-page messages-wrap">
+  <header class="msg-header">
+    <a class="icon-btn msg-back-link" href="/feed/" aria-label="Back to home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <h1 class="msg-header-title">Messages</h1>
+    <button type="button" class="icon-btn msg-new-btn" id="newMessageBtn" aria-label="New message" title="New message">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m14.5 7.5 2 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
   </header>
 
   <div id="messagesAuthPrompt" class="card messages-auth-prompt" hidden>
@@ -14,15 +19,16 @@
     <a class="btn btn-primary" href="/login/?next=/messages/">Sign in</a>
   </div>
 
-  <div class="messages-shell card" id="messagesShell" hidden>
+  <div class="messages-shell" id="messagesShell" hidden>
     <aside class="messages-sidebar" aria-label="Conversations">
-      <div class="messages-sidebar-head">
-        <h2 class="section-title">Messages <span id="messagesUnreadBadge" class="messages-unread-badge" hidden></span></h2>
-        <button type="button" class="btn btn-primary btn-small" id="newMessageBtn">New</button>
-      </div>
       <div class="messages-search-wrap">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="search-icon"><circle cx="11" cy="11" r="6.6" stroke="currentColor" stroke-width="1.8"/><path d="m16.1 16.1 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <input id="messageSearchInput" class="input messages-search" type="search" placeholder="Search conversations or people" aria-label="Search conversations or people" autocomplete="off">
+        <input id="messageSearchInput" class="input messages-search" type="search" placeholder="Search conversations" aria-label="Search conversations or people" autocomplete="off">
+      </div>
+      <div id="messagesAvatarRow" class="messages-avatar-row" aria-label="Conversations" hidden></div>
+      <div class="messages-list-bar">
+        <h2 class="messages-list-title">Conversations</h2>
+        <span id="messagesUnreadBadge" class="messages-unread-badge" hidden></span>
       </div>
       <div id="messagesConversationList" class="messages-conversation-list" role="list">
         <p class="muted small messages-empty-note">Loading conversations…</p>
@@ -39,20 +45,24 @@
       </div>
       <div id="messagesThread" class="messages-thread-body" hidden>
         <div class="messages-thread-head">
-          <button type="button" class="btn btn-ghost btn-small messages-back-btn" id="messagesBackBtn" aria-label="Back to conversations">← Back</button>
+          <button type="button" class="icon-btn messages-back-btn" id="messagesBackBtn" aria-label="Back to conversations">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           <div class="messages-thread-person">
             <span class="avatar avatar-sm" id="messagesThreadAvatar"></span>
             <div>
               <p class="messages-thread-name" id="messagesThreadName"></p>
-              <p class="muted small">Direct message</p>
+              <p class="muted small messages-thread-sub">Direct message</p>
             </div>
           </div>
-          <a id="messagesThreadProfileLink" class="btn btn-secondary btn-small" href="/discover/">View profile</a>
+          <a id="messagesThreadProfileLink" class="icon-btn messages-thread-profile-link" href="/discover/" aria-label="View profile" title="View profile">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </a>
         </div>
         <div class="messages-thread-messages" id="messagesThreadMessages" role="log" aria-live="polite" aria-relevant="additions text"></div>
         <div class="messages-compose">
           <textarea id="messageComposeInput" class="input textarea messages-compose-input" rows="1" maxlength="2000" placeholder="Write a message…" aria-label="Write a message"></textarea>
-          <button id="messageComposeBtn" class="btn btn-primary" type="button">Send</button>
+          <button id="messageComposeBtn" class="btn btn-primary messages-send-btn" type="button">Send</button>
         </div>
         <p class="form-error messages-compose-error" id="messageComposeError" role="alert"></p>
         <p class="muted small messages-note">Enter to send · Shift+Enter for a new line</p>

@@ -82,6 +82,10 @@
     });
     const toggle = document.getElementById('themeToggleBtn');
     if (toggle) toggle.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+    document.querySelectorAll('[data-theme-toggle]').forEach(b => {
+      b.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      b.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+    });
   }
   function applyTheme(theme, persist) {
     if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
@@ -124,6 +128,8 @@
     if (topbarAvatar) topbarAvatar.innerHTML = '<img src="' + esc(avatarUrl) + '" alt="' + esc((currentUser && currentUser.username) || 'Profile') + '">';
     const sidebarAvatar = document.getElementById('sidebarAvatar');
     if (sidebarAvatar) sidebarAvatar.innerHTML = '<img src="' + esc(avatarUrl) + '" alt="">';
+    const quickAvatar = document.getElementById('quickComposerAvatar');
+    if (quickAvatar) quickAvatar.innerHTML = '<img src="' + esc(avatarUrl) + '" alt="">';
     const sidebarName = document.getElementById('sidebarProfileName');
     if (sidebarName) sidebarName.textContent = currentUser ? currentUser.username : 'Welcome';
     const sidebarHandle = document.getElementById('sidebarProfileHandle');
@@ -965,15 +971,19 @@
     const nameEl = document.getElementById('imageName');
     const err = document.getElementById('composerError');
     const submit = document.getElementById('postSubmitBtn');
+    const usernameEl = document.getElementById('composerUsername');
     if (!form) return;
 
     if (currentUser) {
       form.style.display = 'flex';
       signedOut.style.display = 'none';
+      if (submit) submit.hidden = false;
+      if (usernameEl) usernameEl.textContent = currentUser.username || '';
       if (avatar) avatar.innerHTML = '<img src="' + esc(currentUser.avatar_url) + '" alt="' + esc(currentUser.username) + ' avatar" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><span class="avatar-fallback" style="display:none">' + esc(currentUser.username.charAt(0).toUpperCase()) + '</span>';
     } else {
       form.style.display = 'none';
       signedOut.style.display = 'flex';
+      if (submit) submit.hidden = true;
       return;
     }
 
@@ -999,6 +1009,9 @@
     }
     if (createClose) createClose.addEventListener('click', closeCreatePost);
     if (createBackdrop) createBackdrop.addEventListener('click', closeCreatePost);
+    document.querySelectorAll('[data-open-composer]').forEach(btn => {
+      btn.addEventListener('click', openCreatePost);
+    });
     document.querySelectorAll('.topbar-create-btn[href*="#composerMount"]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         if (createModal) { e.preventDefault(); openCreatePost(); }
@@ -1105,7 +1118,7 @@
       } catch (ex) {
         err.textContent = (ex.data && ex.data.error) || ex.message || 'Could not create post.';
       } finally {
-        setBtnLoading(submit, false, 'Share post');
+        setBtnLoading(submit, false, 'Share');
       }
     });
   }
@@ -1926,26 +1939,35 @@
       const messageBtn = (!isSelf && currentUser)
         ? '<a class="btn btn-secondary" href="/messages/?username=' + encodeURIComponent(p.username) + '">Message</a>'
         : '';
-      const editBtn = isSelf ? '<button class="btn btn-secondary" id="editProfileBtn" type="button">Edit profile</button>' : '';
-      const settingsBtn = isSelf ? '<a class="btn btn-secondary" href="/settings/" aria-label="Settings">Settings</a>' : '';
+      const editBtn = isSelf ? '<button class="btn btn-primary" id="editProfileBtn" type="button">Edit profile</button>' : '';
+      const settingsLink = isSelf
+        ? '<a class="profile-top-icon" href="/settings/" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-1.8-3.1-2.5 1a7.2 7.2 0 0 0-1.7-1l-.4-2.6h-3.6l-.4 2.6c-.6.2-1.2.6-1.7 1l-2.5-1-1.8 3.1L5.1 11a7 7 0 0 0 0 2l-2.1 1.6 1.8 3.1 2.5-1c.5.4 1.1.8 1.7 1l.4 2.6h3.6l.4-2.6c.6-.2 1.2-.6 1.7-1l2.5 1 1.8-3.1L18.9 13c.1-.3.1-.7.1-1Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></a>'
+        : '';
       const reportBtn = (!isSelf && currentUser)
-        ? '<button class="btn btn-ghost btn-small" type="button" id="profileReportBtn">Report</button>'
+        ? '<button class="btn btn-ghost btn-small profile-report-link" type="button" id="profileReportBtn">Report</button>'
         : '';
 
       hero.innerHTML =
+        '<div class="profile-topbar">' +
+          '<span class="profile-topbar-name">' + esc(p.username) + '</span>' +
+          '<div class="profile-topbar-actions">' +
+            '<a class="profile-top-icon" href="/saved/" aria-label="Saved posts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4.5h12a1 1 0 0 1 1 1V20l-7-4.2L5 20V5.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></a>' +
+            settingsLink +
+          '</div>' +
+        '</div>' +
         '<div class="profile-top">' +
           '<div class="profile-avatar-wrap">' + avatarHTML(p, 'avatar-lg') + '</div>' +
-          '<div class="profile-identity">' +
-            '<div class="profile-name-row"><h1 class="profile-username">' + esc(p.username) + '</h1></div>' +
-            '<div class="profile-stats">' +
-              '<div class="profile-stat"><strong>' + p.posts_count + '</strong> posts</div>' +
-              '<button class="profile-stat profile-stat-btn" type="button" data-follow-list="followers" aria-label="View followers"><strong id="profileFollowersCount">' + p.followers_count + '</strong> followers</button>' +
-              '<button class="profile-stat profile-stat-btn" type="button" data-follow-list="following" aria-label="View following"><strong id="profileFollowingCount">' + p.following_count + '</strong> following</button>' +
-            '</div>' +
-            '<p class="profile-bio ' + (p.bio ? '' : 'empty') + '">' + (p.bio ? esc(p.bio) : 'No bio yet.') + '</p>' +
+          '<div class="profile-stats">' +
+            '<div class="profile-stat"><strong>' + p.posts_count + '</strong><span>Posts</span></div>' +
+            '<button class="profile-stat profile-stat-btn" type="button" data-follow-list="followers" aria-label="View followers"><strong id="profileFollowersCount">' + p.followers_count + '</strong><span>Followers</span></button>' +
+            '<button class="profile-stat profile-stat-btn" type="button" data-follow-list="following" aria-label="View following"><strong id="profileFollowingCount">' + p.following_count + '</strong><span>Following</span></button>' +
           '</div>' +
-          '<div class="profile-actions">' + followBtn + messageBtn + editBtn + settingsBtn + reportBtn + '</div>' +
-        '</div>';
+        '</div>' +
+        '<div class="profile-identity">' +
+          '<h1 class="profile-username">' + esc(p.username) + '</h1>' +
+          '<p class="profile-bio ' + (p.bio ? '' : 'empty') + '">' + (p.bio ? esc(p.bio) : 'No bio yet.') + '</p>' +
+        '</div>' +
+        '<div class="profile-actions">' + editBtn + followBtn + messageBtn + reportBtn + '</div>';
 
       hero.querySelectorAll('[data-follow-list]').forEach(btn => {
         btn.addEventListener('click', () => openFollowList(btn.dataset.followList));
@@ -1974,7 +1996,7 @@
 
       profileState.posts = p.posts || [];
       renderProfileGrid();
-      document.title = p.username + ' Â· Connectly';
+      document.title = p.username + ' \u00B7 Connectly';
     } catch (e) {
       hero.innerHTML = '<div class="empty-state"><h3>Profile not found</h3><p>We could not find this profile.</p><a class="btn btn-secondary" href="/discover/" style="margin-top:14px;">Discover people</a></div>';
       if (grid) grid.innerHTML = '';
@@ -2151,18 +2173,26 @@
   function discoverPostTileHTML(post) {
     const isVideo = post.media_type === 'video' || (!!post.video_url && !post.image_url);
     const img = post.image_url || '';
-    const label = 'Open post by ' + esc(post.user ? post.user.username : 'user');
+    const authorName = post.user ? post.user.username : 'user';
+    const label = 'Open post by ' + esc(authorName);
+    const author = '<div class="discover-post-author">' +
+        avatarHTML(post.user, 'avatar-xs') +
+        '<span class="discover-post-author-name">' + esc(authorName) + '</span>' +
+        '<span class="discover-post-bookmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6.5 4.5h11a1 1 0 0 1 1 1V20l-6.5-3.9L5.5 20V5.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>' +
+      '</div>';
+    let media;
     if (isVideo) {
       const poster = img
         ? '<img class="discover-post-media" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
         : '';
       const fallback = '<div class="discover-post-fallback"' + (img ? ' style="display:none"' : '') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 6 10 6-10 6V6Z"/></svg><span>Video</span></div>';
-      return '<a class="discover-post-tile" href="/posts/' + post.id + '/" aria-label="' + label + '">' + poster + fallback + '<span class="discover-post-badge" aria-label="Video"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 6 10 6-10 6V6Z"/></svg></span></a>';
+      media = '<div class="discover-post-media-wrap">' + poster + fallback + '<span class="discover-post-badge" aria-label="Video"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 6 10 6-10 6V6Z"/></svg></span></div>';
+    } else if (img) {
+      media = '<div class="discover-post-media-wrap"><img class="discover-post-media" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><div class="discover-post-fallback" style="display:none"><span>Post</span></div></div>';
+    } else {
+      media = '<div class="discover-post-media-wrap"><div class="discover-post-text">' + esc((post.content || 'Post').slice(0, 80)) + '</div></div>';
     }
-    if (img) {
-      return '<a class="discover-post-tile" href="/posts/' + post.id + '/" aria-label="' + label + '"><img class="discover-post-media" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><div class="discover-post-fallback" style="display:none"><span>Post</span></div></a>';
-    }
-    return '<a class="discover-post-tile" href="/posts/' + post.id + '/" aria-label="' + label + '"><div class="discover-post-text">' + esc((post.content || 'Post').slice(0, 80)) + '</div></a>';
+    return '<a class="discover-post-tile" href="/posts/' + post.id + '/" aria-label="' + label + '">' + media + author + '</a>';
   }
 
   async function loadDiscoverPosts() {
@@ -2387,19 +2417,32 @@
         list.innerHTML = '<div class="empty-state" style="padding:28px 16px;"><h3>No notifications yet</h3><p>When someone likes your post, comments, or follows you, you will see it here.</p></div>';
         return;
       }
-      list.innerHTML = items.map(n => {
-        const thumb = notifThumbURL(n);
-        const isVideoThumb = !!n.post_thumb && !thumb;
-        const thumbHTML = thumb
-          ? '<img class="notif-thumb" src="' + esc(thumb) + '" alt="" loading="lazy">'
-          : (isVideoThumb ? '<span class="notif-thumb notif-thumb-video" aria-hidden="true">&#9654;</span>' : '');
-        const typeLabel = n.type === 'like' ? 'Like' : (n.type === 'comment' ? 'Comment' : 'Follow');
-        return '<a class="notif-item' + (n.is_read ? '' : ' is-unread') + '" href="' + notifHref(n) + '" data-notif-id="' + n.id + '" data-notif-read="' + (n.is_read ? '1' : '0') + '">' +
-          avatarHTML(n.actor, 'avatar-md') +
-          '<span class="notif-body"><span class="notif-text">' + notifText(n) + '</span><span class="notif-meta">' + esc(typeLabel) + ' Â· ' + esc(fmtTime(n.created_at)) + '</span></span>' +
-          (n.is_read ? '' : '<span class="notif-dot" aria-label="Unread"></span>') +
-          thumbHTML +
-        '</a>';
+      const todayKey = new Date().toDateString();
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const groups = [];
+      items.forEach(n => {
+        const stamp = new Date(n.created_at);
+        const title = stamp.toDateString() === todayKey ? 'Today' : (stamp.getTime() >= weekAgo ? 'This week' : 'Earlier');
+        let group = groups.find(g => g.title === title);
+        if (!group) { group = { title, items: [] }; groups.push(group); }
+        group.items.push(n);
+      });
+      list.innerHTML = groups.map(group => {
+        const rows = group.items.map(n => {
+          const thumb = notifThumbURL(n);
+          const isVideoThumb = !!n.post_thumb && !thumb;
+          const thumbHTML = thumb
+            ? '<img class="notif-thumb" src="' + esc(thumb) + '" alt="" loading="lazy">'
+            : (isVideoThumb ? '<span class="notif-thumb notif-thumb-video" aria-hidden="true">&#9654;</span>' : '');
+          const followHTML = n.type === 'follow' ? '<span class="notif-follow-pill" aria-hidden="true">Follow</span>' : '';
+          return '<a class="notif-item' + (n.is_read ? '' : ' is-unread') + '" href="' + notifHref(n) + '" data-notif-id="' + n.id + '" data-notif-read="' + (n.is_read ? '1' : '0') + '">' +
+            (n.is_read ? '' : '<span class="notif-dot" aria-label="Unread"></span>') +
+            avatarHTML(n.actor, 'avatar-md') +
+            '<span class="notif-body"><span class="notif-text">' + notifText(n) + '</span><span class="notif-meta">' + esc(fmtTime(n.created_at)) + '</span></span>' +
+            thumbHTML + followHTML +
+          '</a>';
+        }).join('');
+        return '<section class="notif-group"><h2 class="notif-group-title">' + group.title + '</h2><div class="notif-group-card">' + rows + '</div></section>';
       }).join('');
       list.querySelectorAll('[data-notif-id]').forEach(item => {
         item.addEventListener('click', async (e) => {
@@ -2758,6 +2801,13 @@
     }
     if (overlay) overlay.addEventListener('click', closeMobileNav);
     if (rail) rail.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMobileNav));
+    // Set initial icon/aria state for theme toggles injected by templates
+    updateThemeUI();
+    document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+      if (btn.dataset.themeBound) return;
+      btn.dataset.themeBound = '1';
+      btn.addEventListener('click', toggleTheme);
+    });
   }
 
   async function loadReels() {
@@ -2862,21 +2912,44 @@
     const unread = c.unread_count > 0
       ? '<span class="message-convo-unread">' + (c.unread_count > 99 ? '99+' : c.unread_count) + '</span>'
       : '';
+    const stamped = (last && last.created_at) || c.updated_at || '';
+    const time = stamped ? '<span class="message-convo-time">' + esc(fmtTime(stamped)) + '</span>' : '';
     return (
-      '<button type="button" class="message-convo-item' + active + '" data-convo-id="' + c.id + '">' +
+      '<button type="button" class="message-convo-item' + active + (c.unread_count > 0 ? ' has-unread' : '') + '" data-convo-id="' + c.id + '">' +
         avatarHTML(other, 'avatar-md') +
         '<span class="message-convo-meta">' +
           '<span class="message-convo-name">' + esc(other.username || 'Unknown') + '</span>' +
           '<span class="message-convo-snippet">' + esc(snippet) + '</span>' +
         '</span>' +
-        unread +
+        '<span class="message-convo-side">' + time + unread + '</span>' +
       '</button>'
     );
+  }
+
+  function renderMessagesAvatars() {
+    const row = document.getElementById('messagesAvatarRow');
+    if (!row) return;
+    const seen = new Set();
+    const people = [];
+    (msgState.conversations || []).forEach(c => {
+      const u = c.other_user;
+      if (!u || !u.id || seen.has(u.id)) return;
+      seen.add(u.id);
+      people.push({ user: u, convoId: c.id });
+    });
+    row.hidden = people.length === 0;
+    row.innerHTML = people.map(p =>
+      '<button type="button" class="message-avatar-item" data-convo-id="' + p.convoId + '">' +
+        avatarHTML(p.user, 'avatar-lg') +
+        '<span class="message-avatar-name">' + esc(p.user.username || '') + '</span>' +
+      '</button>'
+    ).join('');
   }
 
   function renderConversations() {
     const list = document.getElementById('messagesConversationList');
     if (!list) return;
+    renderMessagesAvatars();
     if (!msgState.conversations.length) {
       list.innerHTML = '<p class="muted small messages-empty-note">No conversations yet. Start one with New.</p>';
       return;
@@ -3028,6 +3101,7 @@
     const messagesEl = document.getElementById('messagesThreadMessages');
     const errEl = document.getElementById('messageComposeError');
     if (shell) shell.classList.add('has-active');
+    document.body.classList.add('messages-thread-open');
     if (empty) empty.hidden = true;
     if (thread) thread.hidden = false;
     if (errEl) errEl.textContent = '';
@@ -3140,6 +3214,7 @@
     const empty = document.getElementById('messagesThreadEmpty');
     const thread = document.getElementById('messagesThread');
     if (shell) shell.classList.remove('has-active');
+    document.body.classList.remove('messages-thread-open');
     if (thread) thread.hidden = true;
     if (empty) empty.hidden = false;
     renderConversations();
@@ -3157,6 +3232,13 @@
         if (convoBtn) { openConversation(parseInt(convoBtn.dataset.convoId, 10)); return; }
         const userBtn = e.target.closest('[data-start-user]');
         if (userBtn) startConversation(parseInt(userBtn.dataset.startUser, 10));
+      });
+    }
+    const avatarRow = document.getElementById('messagesAvatarRow');
+    if (avatarRow) {
+      avatarRow.addEventListener('click', (e) => {
+        const convoBtn = e.target.closest('[data-convo-id]');
+        if (convoBtn) openConversation(parseInt(convoBtn.dataset.convoId, 10));
       });
     }
 

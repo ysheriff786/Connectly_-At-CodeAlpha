@@ -1,32 +1,45 @@
 {% extends "base.html" %}
-{% block title %}Settings · Connectly{% endblock %}
+{% block title %}Settings ? Connectly{% endblock %}
+{% block body_class %}app-page settings-page{% endblock %}
 {% block content %}
-<div class="page-wrap narrow-page">
-  <header class="page-heading">
-    <p class="eyebrow">Preferences</p>
-    <h1 class="page-title">Settings</h1>
-    <p class="page-subtitle">Appearance and account shortcuts.</p>
+<div class="page-wrap narrow-page settings-wrap">
+  <header class="simple-page-header">
+    <a class="icon-btn simple-back-link" href="/feed/" aria-label="Back to home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <div class="simple-page-head-copy">
+      <p class="eyebrow">Preferences</p>
+      <h1 class="page-title">Settings</h1>
+      <p class="page-subtitle">Appearance and account shortcuts for this device.</p>
+    </div>
   </header>
 
   <section class="card settings-card" aria-labelledby="appearanceTitle">
-    <h2 class="section-title" id="appearanceTitle">Appearance</h2>
-    <p class="muted" style="margin:4px 0 14px;">Choose how Connectly looks on this device. Your choice is saved in this browser.</p>
+    <div class="settings-card-head">
+      <h2 class="section-title" id="appearanceTitle">Appearance</h2>
+      <p class="muted settings-card-copy">Choose how Connectly looks on this device. Your choice is saved in this browser.</p>
+    </div>
     <div class="theme-options" role="group" aria-label="Theme">
       <button class="theme-option" type="button" data-set-theme="light">
         <span class="theme-swatch theme-swatch-light" aria-hidden="true"></span>
-        <span>Light</span>
+        <span class="theme-option-label">Light</span>
+        <span class="theme-option-note">Warm editorial</span>
       </button>
       <button class="theme-option" type="button" data-set-theme="dark">
         <span class="theme-swatch theme-swatch-dark" aria-hidden="true"></span>
-        <span>Dark</span>
+        <span class="theme-option-label">Dark</span>
+        <span class="theme-option-note">Low-light calm</span>
       </button>
     </div>
   </section>
 
   <section class="card settings-card" aria-labelledby="accountTitle">
-    <h2 class="section-title" id="accountTitle">Account</h2>
+    <div class="settings-card-head">
+      <h2 class="section-title" id="accountTitle">Account</h2>
+      <p class="muted settings-card-copy">Manage the account signed in on this device.</p>
+    </div>
     <div id="settingsAccount" class="settings-account">
-      <p class="muted" style="margin:12px 0 0;">Loading account…</p>
+      <p class="muted">Loading account?</p>
     </div>
   </section>
 </div>

@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Notifications · Connectly{% endblock %}
+{% block body_class %}app-page notifications-page{% endblock %}
 {% block content %}
-<div class="page-wrap narrow-page">
-  <header class="page-heading notifications-heading">
-    <div>
-      <p class="eyebrow">Activity</p>
-      <h1 class="page-title">Notifications</h1>
-      <p class="page-subtitle">Likes, comments, and new followers.</p>
-    </div>
-    <button class="btn btn-secondary btn-small" id="markAllReadBtn" type="button" hidden>Mark all as read</button>
+<div class="page-wrap narrow-page notifications-wrap">
+  <header class="notif-header">
+    <a class="icon-btn notif-back-link" href="/feed/" aria-label="Back to home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <h1 class="notif-header-title">Notifications</h1>
+    <button class="notif-mark-btn" id="markAllReadBtn" type="button" hidden>Mark all read</button>
   </header>
 
-  <div id="notificationsList" class="notifications-list card" aria-live="polite" style="margin-top:20px;">
-    <p class="muted" style="padding:20px;">Loading notifications…</p>
+  <div id="notificationsList" class="notifications-list" aria-live="polite">
+    <p class="muted notif-loading">Loading notifications…</p>
   </div>
 </div>
 {% endblock %}

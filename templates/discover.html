@@ -1,33 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Discover · Connectly{% endblock %}
+{% block title %}Explore · Connectly{% endblock %}
+{% block body_class %}app-page explore-page{% endblock %}
 {% block content %}
 <div class="page-wrap discover-layout">
-  <header class="page-heading discover-heading discover-mobile-head">
-    <div>
-      <p class="eyebrow">Explore</p>
-      <h1 class="page-title">Explore</h1>
-      <p class="page-subtitle">Search people and posts, then tap into what catches your eye.</p>
+  <header class="explore-header">
+    <form id="userSearchForm" class="explore-search-form" role="search">
+      <label class="sr-only" for="userSearchInput">Search creators, tags, or places</label>
+      <div class="explore-search-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="explore-search-icon"><circle cx="11" cy="11" r="6.6" stroke="currentColor" stroke-width="1.8"/><path d="m16.1 16.1 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="userSearchInput" class="explore-search-input" type="search" placeholder="Search creators, tags, or places" autocomplete="off">
+      </div>
+      <button type="submit" class="sr-only">Search</button>
+    </form>
+    <div class="explore-chips" aria-hidden="true">
+      <span class="explore-chip is-active">For you</span>
+      <span class="explore-chip">People</span>
+      <span class="explore-chip">Videos</span>
+      <span class="explore-chip">Latest</span>
     </div>
   </header>
 
-  <div class="search-card discover-search-card">
-    <form id="userSearchForm" class="search-form" role="search">
-      <label class="sr-only" for="userSearchInput">Search people and posts</label>
-      <div class="search-input-wrap">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="search-icon"><circle cx="11" cy="11" r="6.6" stroke="currentColor" stroke-width="1.8"/><path d="m16.1 16.1 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <input id="userSearchInput" class="input search-input" type="search" placeholder="Search" autocomplete="off">
-      </div>
-      <button type="submit" class="btn btn-primary discover-search-btn">Search</button>
-    </form>
-  </div>
-
-  <div id="discoverDefault">
+  <div id="discoverDefault" class="explore-body">
     <div class="section-head discover-section-head">
-      <h2 class="section-title">Discover posts</h2>
+      <h1 class="section-title explore-title">Discover</h1>
     </div>
     <div id="discoverPostsGrid" class="discover-posts-grid" aria-live="polite">
-      <div class="discover-post-skeleton"></div><div class="discover-post-skeleton"></div><div class="discover-post-skeleton"></div>
-      <div class="discover-post-skeleton"></div><div class="discover-post-skeleton"></div><div class="discover-post-skeleton"></div>
+      <div class="discover-post-tile discover-post-skeleton"></div><div class="discover-post-tile discover-post-skeleton"></div>
+      <div class="discover-post-tile discover-post-skeleton"></div><div class="discover-post-tile discover-post-skeleton"></div>
+      <div class="discover-post-tile discover-post-skeleton"></div><div class="discover-post-tile discover-post-skeleton"></div>
     </div>
 
     <div class="section-head discover-section-head">
@@ -38,7 +38,7 @@
     </div>
   </div>
 
-  <div id="searchResults" hidden>
+  <div id="searchResults" class="explore-body" hidden>
     <section aria-labelledby="searchUsersHeading">
       <div class="section-head discover-section-head">
         <h2 class="section-title" id="searchUsersHeading">People</h2>

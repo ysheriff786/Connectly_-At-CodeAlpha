@@ -255,7 +255,8 @@ def api_user_following(request, username):
 
 ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/gif', 'image/webp'}
 ALLOWED_IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
-MAX_AVATAR_SIZE = 5 * 1024 * 1024
+from django.conf import settings as _settings
+MAX_AVATAR_SIZE = getattr(_settings, 'MAX_IMAGE_UPLOAD_BYTES', 5 * 1024 * 1024)
 
 
 def _validate_uploaded_image(file_obj, field_name='Image'):
@@ -269,7 +270,7 @@ def _validate_uploaded_image(file_obj, field_name='Image'):
     if content_type not in ALLOWED_IMAGE_TYPES or ext not in ALLOWED_IMAGE_EXTS:
         return f'{field_name} must be a JPG, PNG, GIF, or WEBP image.'
     if file_obj.size > MAX_AVATAR_SIZE:
-        return f'{field_name} must be 5MB or smaller.'
+        return f"{field_name} must be {getattr(_settings, 'MAX_IMAGE_UPLOAD_MB', 5)}MB or smaller."
     pos = file_obj.tell() if hasattr(file_obj, 'tell') else 0
     try:
         if hasattr(file_obj, 'seek'):

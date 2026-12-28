@@ -1,17 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Create account · Connectly{% endblock %}
+{% block title %}Create account ? Connectly{% endblock %}
 {% block body_class %}auth-page{% endblock %}
 {% block primary_nav %}{% endblock %}
 {% block content %}
 <div class="auth-wrap">
   <div class="auth-main">
   <div class="auth-brand-row">
-    <a class="brand" href="/" aria-label="Connectly home">
-      <span class="brand-wordmark">CONNECTLY</span>
+    <a class="brand auth-brand-mark" href="/" aria-label="Connectly home">
+      <span class="auth-brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="7" cy="7" r="2.2" fill="currentColor"/><circle cx="17" cy="7" r="2.2" fill="currentColor"/><circle cx="12" cy="17" r="2.2" fill="currentColor"/><path d="M8.8 8.2 10.7 15M15.2 8.2 13.3 15M9.2 7h5.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </span>
+      <span class="auth-brand-name">Connectly</span>
     </a>
+    <p class="auth-brand-tag">Share photography, visual essays, and quiet moments with your circle.</p>
   </div>
 
   <div class="auth-card card">
+    <div class="auth-tabs" aria-label="Authentication">
+      <a class="auth-tab" href="/login/">Sign in</a>
+      <a class="auth-tab is-active" href="/register/" aria-current="page">Create account</a>
+    </div>
+
     <h1 class="auth-title">Create your account</h1>
     <p class="auth-subtitle">Join Connectly and start sharing with others.</p>
 
@@ -19,7 +28,7 @@
       <div class="field">
         <label class="field-label" for="regUsername">Username</label>
         <input class="input" id="regUsername" name="username" type="text" autocomplete="username" required placeholder="e.g. alex_m">
-        <p class="field-hint">3–30 characters. Letters, numbers, dots, underscores.</p>
+        <p class="field-hint">3?30 characters. Letters, numbers, dots, underscores.</p>
         <p class="field-error" id="err-username"></p>
       </div>
       <div class="field">
@@ -54,9 +63,9 @@
   </div>
 
   <aside class="auth-side" aria-hidden="true">
-    <img class="auth-side-photo" src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1400&q=80" alt="">
+    <img class="auth-side-photo" src="/static/images/auth-interior.png" alt="">
     <div class="auth-side-inner">
-      <p class="auth-side-meta">Connectly — Issue 01</p>
+      <p class="auth-side-meta">Connectly ? Issue 01</p>
       <p class="auth-side-title">Share moments.<br>Follow people.</p>
       <p class="auth-side-text">A clean, image-first feed for posts, photos, videos, and real conversations.</p>
     </div>

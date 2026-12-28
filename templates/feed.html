@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}Feed — Connectly{% endblock %}
 {% block content %}
 <div class="page-wrap feed-layout">
@@ -9,15 +9,28 @@
       </div>
     </div>
 
+    <div class="quick-composer" id="quickComposer">
+      <span class="avatar avatar-sm" id="quickComposerAvatar" aria-hidden="true">
+        <img src="/static/images/default-avatar.svg" alt="">
+      </span>
+      <button type="button" class="quick-composer-pill" data-open-composer>Share a photo, story, or studio note…</button>
+      <button type="button" class="icon-btn quick-composer-icon" data-open-composer aria-label="Create a post">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9.5" r="1.2" fill="currentColor"/><path d="m7 16 3.2-3.2a1 1 0 0 1 1.4 0L14 15l1.3-1.3a1 1 0 0 1 1.4 0L19 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
     <div id="composerMount">
       <div class="modal create-post-modal" id="createPostModal" aria-hidden="true">
         <div class="modal-backdrop" id="createPostBackdrop"></div>
         <div class="modal-panel card composer-card" id="composerCard" role="dialog" aria-modal="true" aria-labelledby="createPostTitle">
-          <div class="modal-head">
-            <h2 class="modal-title" id="createPostTitle">Create post</h2>
-            <button type="button" class="icon-btn" id="closeCreatePostBtn" aria-label="Close">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </button>
+          <div class="modal-head composer-modal-head">
+            <div class="composer-head-left">
+              <button type="button" class="icon-btn" id="closeCreatePostBtn" aria-label="Close">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </button>
+              <h2 class="modal-title" id="createPostTitle">Create post</h2>
+            </div>
+            <button type="submit" form="createPostForm" class="btn btn-primary composer-share-btn" id="postSubmitBtn" hidden>Share</button>
           </div>
 
           <div class="composer-signed-out" id="composerSignedOut">
@@ -36,13 +49,19 @@
 
           <form id="createPostForm" class="composer-form" enctype="multipart/form-data" style="display:none;">
             <div class="composer-top">
-              <div class="avatar avatar-md" id="composerAvatar" aria-hidden="true">
-                <span class="avatar-fallback">?</span>
+              <div class="composer-user-row">
+                <div class="avatar avatar-md" id="composerAvatar" aria-hidden="true">
+                  <span class="avatar-fallback">?</span>
+                </div>
+                <span class="composer-username" id="composerUsername"></span>
               </div>
               <div class="composer-fields">
                 <label class="sr-only" for="postContent">Caption</label>
                 <textarea id="postContent" name="content" class="input textarea composer-textarea" rows="3" maxlength="2200" placeholder="What's on your mind?"></textarea>
-                <p class="field-hint composer-hint"><span id="postCharCount">0</span>/2200</p>
+                <div class="composer-hint-row">
+                  <span class="composer-hint-note">Supports #hashtags and @mentions</span>
+                  <p class="field-hint composer-hint"><span id="postCharCount">0</span>/2200</p>
+                </div>
               </div>
             </div>
 
@@ -65,7 +84,7 @@
                 </label>
                 <input id="postVideo" name="video" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" class="sr-only">
                 <label class="frame-select-wrap">
-                  <span class="sr-only">Frame style</span>
+                  <span class="frame-select-label">Frame style</span>
                   <select id="postFrameStyle" name="frame_style" class="input frame-select" title="Frame style">
                     <option value="none">No frame</option>
                     <option value="soft">Soft frame</option>
@@ -75,7 +94,6 @@
                 </label>
                 <span class="muted small file-name" id="imageName"></span>
               </div>
-              <button type="submit" class="btn btn-primary" id="postSubmitBtn">Share post</button>
             </div>
             <p class="form-error" id="composerError" role="alert"></p>
           </form>
